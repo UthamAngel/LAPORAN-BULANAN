@@ -169,18 +169,94 @@ window.UI = {
     ).join("");
   },
 
-  async promptAddYear() {
-    if (!window.AdminAuth.requireAdmin("menambahkan tahun laporan baru")) return;
-    const nextY = Math.max(...window.DataStore.years) + 1;
-    const input = prompt("Masukkan Tahun Laporan yang ingin ditambahkan (tidak dapat dihapus):", String(nextY));
-    if (!input) return;
+  openYearManager() {
+    if (!window.AdminAuth.requireAdmin("mengelola daftar tahun")) return;
+    const years = [...window.DataStore.years].sort((a, b) => a - b);
+    const rows = years.map((y) => {
+      const cnt = window.DataStore.countSnapshotsForYear(y);
+      const status = y < window.DataStore.activeSystemYear ? "Arsip" : y === window.DataStore.activeSystemYear ? "Aktif" : "Mendatang";
+      const badgeCls = status === "Aktif" ? "success" : "";
+      return `
+        <tr>
+          <td class="text-center"><strong>${y}</strong></td>
+          <td class="text-center"><span class="badge ${badgeCls}">${status}</span></td>
+          <td class="text-center">${cnt} bulan tersimpan</td>
+          <td class="actions-cell">
+            <button class="icon-btn" title="Lihat Tahun ${y}" onclick="window.UI.viewYear(${y})"><i data-lucide="eye"></i></button>
+            <button class="icon-btn" title="Edit Tahun ${y}" onclick="window.UI.editYearPrompt(${y})"><i data-lucide="pencil"></i></button>
+            <button class="icon-btn danger" title="Hapus Tahun ${y}" onclick="window.UI.deleteYearPrompt(${y})"><i data-lucide="trash-2"></i></button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    const html = `
+      <div class="year-mgr-wrap">
+        <form id="addYearInlineForm" class="year-add-row">
+          <input type="number" name="year" min="2000" max="2100" required placeholder="Tambah tahun baru (mis. ${Math.max(...years) + 1})">
+          <button type="submit" class="btn-primary btn-sm"><i data-lucide="plus"></i><span>Tambah</span></button>
+        </form>
+        <div class="table-wrap mt-12">
+          <table class="data-table compact">
+            <thead>
+              <tr><th class="text-center">Tahun</th><th class="text-center">Status</th><th class="text-center">Data</th><th class="text-center">Aksi</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    this.openModal("Kelola Tahun Laporan", html);
+
+    document.getElementById("addYearInlineForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const val = e.target.year.value.trim();
+      try {
+        await window.DataStore.addYear(val);
+        this.renderPeriodControls();
+        this.toast(`Tahun ${val} berhasil ditambahkan.`, "success");
+        this.openYearManager();
+      } catch (err) {
+        this.toast(err.message, "warning");
+      }
+    });
+  },
+
+  viewYear(y) {
+    window.DataStore.setPeriod(y, window.DataStore.currentMonth);
+    this.renderPeriodControls();
+    this.closeModal();
+    this.renderActiveView(true);
+    this.toast(`Menampilkan laporan tahun ${y}.`, "info");
+  },
+
+  async editYearPrompt(oldYear) {
+    const input = prompt(`Ubah tahun ${oldYear} menjadi:`, String(oldYear));
+    if (!input || Number(input) === oldYear) return;
     try {
-      await window.DataStore.addYear(input.trim());
+      await window.DataStore.renameYear(oldYear, input.trim());
       this.renderPeriodControls();
-      this.toast(`Tahun ${input.trim()} berhasil ditambahkan.`, "success");
+      this.toast(`Tahun ${oldYear} diubah menjadi ${input.trim()}.`, "success");
+      this.openYearManager();
     } catch (err) {
       this.toast(err.message, "warning");
     }
+  },
+
+  async deleteYearPrompt(y) {
+    if (!confirm(`Hapus tahun ${y} beserta seluruh data laporan bulanannya? Tindakan ini tidak dapat dibatalkan.`)) return;
+    try {
+      await window.DataStore.deleteYear(y);
+      this.renderPeriodControls();
+      this.toast(`Tahun ${y} berhasil dihapus.`, "info");
+      this.openYearManager();
+    } catch (err) {
+      this.toast(err.message, "warning");
+    }
+  },
+
+  async promptAddYear() {
+    this.openYearManager();
   },
 
   renderActiveView(withSkeleton = false) {

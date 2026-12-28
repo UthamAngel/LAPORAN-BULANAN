@@ -473,12 +473,78 @@ window.DataStore = {
 
   async addYear(yearNum) {
     const y = Number(yearNum);
-    if (!y || y < 2000 || y > 2100) throw new Error("Tahun tidak valid.");
+    if (!y || y < 2000 || y > 2100) throw new Error("Tahun tidak valid (2000–2100).");
     if (this.years.includes(y)) throw new Error(`Tahun ${y} sudah ada.`);
     this.years.push(y);
     this.years.sort((a, b) => a - b);
     await this.persistMeta();
     this.notify();
+  },
+
+  async renameYear(oldYear, newYear) {
+    const oy = Number(oldYear);
+    const ny = Number(newYear);
+    if (!ny || ny < 2000 || ny > 2100) throw new Error("Tahun baru tidak valid (2000–2100).");
+    if (oy === ny) return;
+    if (this.years.includes(ny)) throw new Error(`Tahun ${ny} sudah ada.`);
+
+    const idx = this.years.indexOf(oy);
+    if (idx === -1) throw new Error("Tahun lama tidak ditemukan.");
+    this.years[idx] = ny;
+    this.years.sort((a, b) => a - b);
+
+    // Pindahkan snapshot bulan YYYY-MM ke tahun baru
+    const prefix = `${oy}-`;
+    const toMove = Object.keys(this.snapshots).filter((k) => k.startsWith(prefix));
+    for (const oldKey of toMove) {
+      const monthPart = oldKey.split("-")[1];
+      const newKey = `${ny}-${monthPart}`;
+      this.snapshots[newKey] = this.snapshots[oldKey];
+      delete this.snapshots[oldKey];
+      if (window.FB && window.FB.db) {
+        try {
+          await window.FB.db.collection("laporan_bulanan").doc(newKey).set(this.snapshots[newKey]);
+          await window.FB.db.collection("laporan_bulanan").doc(oldKey).delete();
+        } catch (e) {
+          console.warn("Gagal memindahkan dokumen tahun:", oldKey, e);
+        }
+      }
+    }
+
+    if (this.currentYear === oy) this.currentYear = ny;
+    await this.persistMeta();
+    this.notify();
+  },
+
+  async deleteYear(yearNum) {
+    const y = Number(yearNum);
+    if (this.years.length <= 1) throw new Error("Minimal harus tersisa 1 tahun laporan.");
+    this.years = this.years.filter((yr) => yr !== y);
+
+    // Hapus snapshot terkait tahun tersebut
+    const prefix = `${y}-`;
+    const toDel = Object.keys(this.snapshots).filter((k) => k.startsWith(prefix));
+    for (const k of toDel) {
+      delete this.snapshots[k];
+      if (window.FB && window.FB.db) {
+        try {
+          await window.FB.db.collection("laporan_bulanan").doc(k).delete();
+        } catch (e) {
+          console.warn("Gagal menghapus dokumen tahun:", k, e);
+        }
+      }
+    }
+
+    if (this.currentYear === y) {
+      this.currentYear = this.years[this.years.length - 1];
+    }
+    await this.persistMeta();
+    this.notify();
+  },
+
+  countSnapshotsForYear(yearNum) {
+    const prefix = `${yearNum}-`;
+    return Object.keys(this.snapshots).filter((k) => k.startsWith(prefix)).length;
   },
 
   setPeriod(year, month) {

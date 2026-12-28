@@ -94,7 +94,15 @@ window.AuthGate = {
           infoBox.innerHTML = "Membuka mode Pelihat...";
           infoBox.style.display = "block";
         }
-        await window.AdminAuth.enterAsPelihat();
+        const user = await window.AdminAuth.enterAsPelihat();
+        if (window.ActivityLog) {
+          window.ActivityLog.record({
+            uid: user.uid,
+            username: "Pelihat",
+            jenisPengguna: "Pelihat",
+            aktivitas: "Login Berhasil"
+          });
+        }
         this.hideEntryGate();
         this.showAppShell();
         window.UI.toast("Masuk sebagai Pelihat (Baca Saja, Cetak PDF & Unduh Excel aktif).", "success");
@@ -141,13 +149,24 @@ window.AuthGate = {
 
       const fd = new FormData(form);
       try {
-        await window.AdminAuth.loginAdmin(fd.get("email"), fd.get("password"));
+        const adminUser = await window.AdminAuth.loginAdmin(fd.get("email"), fd.get("password"));
+        if (window.ActivityLog) {
+          window.ActivityLog.record({
+            uid: adminUser.uid,
+            username: "Admin",
+            jenisPengguna: "Admin",
+            aktivitas: "Login Berhasil"
+          });
+        }
         window.UI.closeModal();
         this.hideEntryGate();
         this.showAppShell();
         window.UI.toast("Berhasil login sebagai Admin.", "success");
         window.UI.renderActiveView(true);
       } catch (err) {
+        if (window.ActivityLog) {
+          window.ActivityLog.recordFailedLogin(fd.get("email"));
+        }
         errBox.textContent = err.message;
         btn.disabled = false;
         btn.innerHTML = `<i data-lucide="log-in"></i><span>Masuk sebagai Admin</span>`;

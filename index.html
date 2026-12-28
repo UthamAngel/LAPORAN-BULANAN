@@ -84,10 +84,15 @@
         <div id="modeStatusBadge" class="status-chip"><span class="dot readonly"></span> Mode Tamu (Baca Saja)</div>
 
         <div class="period-bar" title="Pilih Bulan dan Tahun Laporan">
-          <select id="monthSelect" aria-label="Pilih Bulan"></select>
-          <select id="yearSelect" aria-label="Pilih Tahun"></select>
-          <button class="btn-add-year admin-only" onclick="window.UI.promptAddYear()" title="Tambah Tahun Laporan">
-            <i data-lucide="plus"></i>
+          <div class="period-select-wrap">
+            <select id="monthSelect" aria-label="Pilih Bulan"></select>
+          </div>
+          <span class="period-divider"></span>
+          <div class="period-select-wrap">
+            <select id="yearSelect" aria-label="Pilih Tahun"></select>
+          </div>
+          <button class="btn-add-year admin-only" onclick="window.UI.openYearManager()" title="Kelola Tahun (Lihat, Tambah, Edit, Hapus)">
+            <i data-lucide="calendar-cog"></i>
           </button>
         </div>
 
@@ -142,6 +147,7 @@
   <script src="views-facilities.js"></script>
   <script src="views-mutations.js"></script>
   <script src="import-bulk.js"></script>
+  <script src="activity-log.js"></script>
   <script src="auth-gate.js"></script>
   <script src="app.js"></script>
 </body>

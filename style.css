@@ -1011,3 +1011,47 @@ body {
 body.role-pelihat .admin-only {
   display: none !important;
 }
+
+/* Perbaikan tampilan Period Bar & Kelola Tahun */
+.period-bar {
+  gap: 2px;
+  padding: 4px 6px 4px 10px;
+}
+.period-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.period-divider {
+  width: 1px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.2);
+  margin: 0 4px;
+}
+.period-bar select {
+  padding: 5px 8px;
+  font-size: 0.82rem;
+  letter-spacing: 0.1px;
+}
+.btn-add-year {
+  margin-left: 6px;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+.btn-add-year svg { width: 16px; height: 16px; }
+.year-add-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.year-add-row input {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.07);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.84rem;
+}
