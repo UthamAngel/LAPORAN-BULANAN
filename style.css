@@ -828,3 +828,166 @@ body {
   background: rgba(255, 44, 223, 0.1);
 }
 .col-no { width: 46px; text-align: center !important; }
+
+/* ============================================================================
+   TAHAP 1: LOADING SCREEN & HALAMAN PILIHAN MASUK
+   ============================================================================ */
+.loading-screen,
+.entry-gate {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 900;
+  background:
+    radial-gradient(circle at 12% 10%, rgba(255, 44, 223, 0.36), transparent 45%),
+    radial-gradient(circle at 88% 85%, rgba(0, 20, 255, 0.42), transparent 48%),
+    linear-gradient(160deg, rgba(8, 12, 26, 0.88), rgba(15, 23, 42, 0.92));
+  backdrop-filter: blur(12px);
+}
+
+.loading-screen.active,
+.entry-gate.active {
+  display: flex;
+}
+
+.loading-screen.fade-out {
+  opacity: 0;
+  transition: opacity 0.36s ease;
+}
+
+.loading-card,
+.entry-card {
+  width: 100%;
+  max-width: 460px;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 26px;
+  padding: 32px 26px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  animation: fadeSlideUp 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.loading-logo,
+.entry-logo {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 14px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #FF2CDF 0%, #0014FF 100%);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  box-shadow: 0 10px 28px rgba(255, 44, 223, 0.4);
+}
+.loading-logo svg,
+.entry-logo svg {
+  width: 32px;
+  height: 32px;
+}
+
+.loading-spinner {
+  width: 36px;
+  height: 36px;
+  margin: 12px auto 16px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.16);
+  border-top-color: #FF2CDF;
+  border-right-color: #0014FF;
+  animation: gateSpin 0.85s linear infinite;
+}
+
+@keyframes gateSpin {
+  to { transform: rotate(360deg); }
+}
+
+.loading-title,
+.entry-title {
+  margin: 0;
+  font-size: 1.32rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.loading-subtitle {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  color: #cbd5e1;
+}
+
+.entry-sub {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: #cbd5e1;
+}
+
+.entry-desc {
+  margin: 14px 0 18px;
+  font-size: 0.86rem;
+  color: #e2e8f0;
+}
+
+.entry-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  text-align: left;
+}
+
+.entry-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.entry-btn:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 44, 223, 0.65);
+}
+
+.entry-btn-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  flex-shrink: 0;
+}
+.entry-btn-icon svg { width: 20px; height: 20px; }
+
+.entry-admin .entry-btn-icon { background: linear-gradient(135deg, #FF2CDF, #0014FF); }
+.entry-pelihat .entry-btn-icon { background: linear-gradient(135deg, #06b6d4, #6366f1); }
+.entry-tamu .entry-btn-icon { background: linear-gradient(135deg, #10b981, #0ea5e9); }
+
+.entry-btn-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.entry-btn-text strong { font-size: 0.96rem; }
+.entry-btn-text small { font-size: 0.76rem; color: #cbd5e1; }
+
+.entry-notice {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 44, 223, 0.14);
+  border: 1px solid rgba(255, 44, 223, 0.4);
+  font-size: 0.8rem;
+  color: #f8fafc;
+  line-height: 1.4;
+}

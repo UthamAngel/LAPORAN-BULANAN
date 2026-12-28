@@ -23,7 +23,61 @@
 <body>
   <div class="bg-overlay"></div>
 
-  <div class="app-shell">
+    <!-- TAHAP 1: LOADING SCREEN -->
+  <div id="loadingScreen" class="loading-screen active" role="status" aria-live="polite">
+    <div class="loading-card">
+      <div class="loading-logo">
+        <i data-lucide="graduation-cap"></i>
+      </div>
+      <div class="loading-spinner"></div>
+      <h1 class="loading-title">SMP Negeri 07 Waesama</h1>
+      <p class="loading-subtitle">Memuat data sekolah...</p>
+    </div>
+  </div>
+
+  <!-- TAHAP 1: HALAMAN PILIHAN MASUK -->
+  <div id="entryGate" class="entry-gate" role="region" aria-label="Pilihan Masuk">
+    <div class="entry-card">
+      <div class="entry-header">
+        <div class="entry-logo">
+          <i data-lucide="shield-check"></i>
+        </div>
+        <h1 class="entry-title">SMP Negeri 07 Waesama</h1>
+        <p class="entry-sub">Sistem Laporan Bulanan Sekolah • Kabupaten Buru Selatan</p>
+        <p class="entry-desc">Silakan pilih cara masuk untuk mengakses data sekolah:</p>
+      </div>
+
+      <div class="entry-actions">
+        <button type="button" class="entry-btn entry-admin" onclick="window.AuthGate.selectOption('admin')">
+          <span class="entry-btn-icon"><i data-lucide="lock"></i></span>
+          <span class="entry-btn-text">
+            <strong>Login Admin</strong>
+            <small>Akses penuh pengelolaan data sekolah</small>
+          </span>
+        </button>
+
+        <button type="button" class="entry-btn entry-pelihat" onclick="window.AuthGate.selectOption('pelihat')">
+          <span class="entry-btn-icon"><i data-lucide="user-check"></i></span>
+          <span class="entry-btn-text">
+            <strong>Login Pelihat</strong>
+            <small>Masuk dengan username &amp; password</small>
+          </span>
+        </button>
+
+        <button type="button" class="entry-btn entry-tamu" onclick="window.AuthGate.selectOption('tamu')">
+          <span class="entry-btn-icon"><i data-lucide="eye"></i></span>
+          <span class="entry-btn-text">
+            <strong>Lihat Tanpa Akun</strong>
+            <small>Lihat data umum, grafik &amp; rekap jumlah</small>
+          </span>
+        </button>
+      </div>
+
+      <div id="entryGateNotice" class="entry-notice" style="display:none;"></div>
+    </div>
+  </div>
+
+  <div class="app-shell" style="display:none;" aria-hidden="true">
     <!-- Header Utama -->
     <header class="top-header">
       <div class="brand-block">
@@ -96,6 +150,7 @@
   <script src="views-facilities.js"></script>
   <script src="views-mutations.js"></script>
   <script src="import-bulk.js"></script>
+  <script src="auth-gate.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
