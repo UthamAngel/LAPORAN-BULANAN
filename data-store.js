@@ -14,8 +14,8 @@ window.CONSTANTS = {
   RELIGIONS: ["Islam", "Protestan", "Katolik", "Hindu", "Budha", "Konghuchu"],
   STATUS_GTK: ["PNS", "PPPK", "Honor Sekolah"],
   EDU_GTK: ["Putus Sekolah", "SD/Sederajat", "SMP/Sederajat", "SMA/Sederajat", "D2", "D3", "S1", "S2", "S3", "Lainnya"],
-  EDU_PARENT: ["Tidak Sekolah", "SD", "SMP", "SMA", "D3", "S1", "S2", "S3"],
-  JOB_PARENT: ["Tidak Bekerja", "Petani", "Nelayan", "Wiraswasta", "Pedagang", "PNS", "TNI/Polri", "Karyawan Swasta", "Buruh", "Lainnya"],
+  EDU_PARENT: ["Putus Sekolah", "SD/Sederajat", "SMP/Sederajat", "SMA/Sederajat", "D2", "D3", "S1", "S2", "S3", "Lainnya"],
+  JOB_PARENT: ["Petani/Pekebun", "Nelayan", "PNS", "PPPK", "TNI/Polri", "Wiraswasta", "Wirausaha", "Pedagang", "Karyawan Swasta", "Buruh", "Lainnya"],
   INCOME_PARENT: [
     "Tidak Berpenghasilan",
     "< Rp 500.000",

@@ -130,26 +130,57 @@ window.ViewsIdentity = {
     if (content) this.render(content);
   },
 
-  renderPillSelector(name, options, selectedValue) {
-    const val = selectedValue || "";
+  renderPillSelector(name, options, selectedValue, allowManual = false) {
+    const raw = (selectedValue || "").trim();
+    const isCustom = allowManual && raw && !options.includes(raw);
+    const activeVal = isCustom ? "Lainnya" : raw;
     const buttons = options.map((opt) => `
-      <button type="button" class="pill-choice ${opt === val ? "active" : ""}" data-target="${name}" data-val="${window.Utils.esc(opt)}"
+      <button type="button" class="pill-choice ${opt === activeVal ? "active" : ""}" data-target="${name}" data-val="${window.Utils.esc(opt)}" data-manual="${allowManual ? "1" : "0"}"
         onclick="window.ViewsIdentity.pickPill(this)">${window.Utils.esc(opt)}</button>
     `).join("");
+    const manualHtml = allowManual ? `
+      <input type="text" name="${name}_manual" id="manual_${name}"
+        placeholder="Tulis manual di sini..."
+        value="${isCustom ? window.Utils.esc(raw) : ""}"
+        style="margin-top:8px; display:${activeVal === "Lainnya" ? "block" : "none"};">
+    ` : "";
     return `
-      <input type="hidden" name="${name}" id="field_${name}" value="${window.Utils.esc(val)}">
+      <input type="hidden" name="${name}" id="field_${name}" value="${window.Utils.esc(activeVal)}">
       <div class="pill-choice-group">${buttons}</div>
+      ${manualHtml}
     `;
   },
 
   pickPill(btn) {
     const target = btn.getAttribute("data-target");
     const val = btn.getAttribute("data-val");
+    const allowManual = btn.getAttribute("data-manual") === "1";
     const group = btn.parentElement;
     group.querySelectorAll(".pill-choice").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     const hidden = document.getElementById(`field_${target}`);
     if (hidden) hidden.value = val;
+    if (allowManual) {
+      const mInp = document.getElementById(`manual_${target}`);
+      if (mInp) {
+        if (val === "Lainnya") {
+          mInp.style.display = "block";
+          mInp.focus();
+        } else {
+          mInp.style.display = "none";
+          mInp.value = "";
+        }
+      }
+    }
+  },
+
+  readPillValue(fd, name) {
+    const val = (fd.get(name) || "").trim();
+    if (val === "Lainnya") {
+      const man = (fd.get(`${name}_manual`) || "").trim();
+      return man || "Lainnya";
+    }
+    return val;
   },
 
   render(container) {
@@ -665,15 +696,15 @@ window.ViewsIdentity = {
         <div class="form-section-title full-span">B. Identitas Ayah</div>
         <div class="form-group"><label>Nama Ayah</label><input name="ayah_nama" value="${window.Utils.esc(ayah.nama || "")}"></div>
         <div class="form-group"><label>Tahun Lahir Ayah</label><input type="number" name="ayah_tahunLahir" value="${window.Utils.esc(ayah.tahunLahir || "")}"></div>
-        <div class="form-group full-span"><label>Pendidikan Terakhir Ayah</label>${this.renderPillSelector("ayah_pendidikan", window.CONSTANTS.EDU_PARENT, ayah.pendidikan || "")}</div>
-        <div class="form-group full-span"><label>Pekerjaan Ayah</label>${this.renderPillSelector("ayah_pekerjaan", window.CONSTANTS.JOB_PARENT, ayah.pekerjaan || "")}</div>
+        <div class="form-group full-span"><label>Pendidikan Terakhir Ayah</label>${this.renderPillSelector("ayah_pendidikan", window.CONSTANTS.EDU_PARENT, ayah.pendidikan || "", true)}</div>
+        <div class="form-group full-span"><label>Pekerjaan Ayah</label>${this.renderPillSelector("ayah_pekerjaan", window.CONSTANTS.JOB_PARENT, ayah.pekerjaan || "", true)}</div>
         <div class="form-group full-span"><label>Penghasilan Ayah</label>${this.renderPillSelector("ayah_penghasilan", window.CONSTANTS.INCOME_PARENT, ayah.penghasilan || "")}</div>
 
         <div class="form-section-title full-span">C. Identitas Ibu</div>
         <div class="form-group"><label>Nama Ibu</label><input name="ibu_nama" value="${window.Utils.esc(ibu.nama || "")}"></div>
         <div class="form-group"><label>Tahun Lahir Ibu</label><input type="number" name="ibu_tahunLahir" value="${window.Utils.esc(ibu.tahunLahir || "")}"></div>
-        <div class="form-group full-span"><label>Pendidikan Terakhir Ibu</label>${this.renderPillSelector("ibu_pendidikan", window.CONSTANTS.EDU_PARENT, ibu.pendidikan || "")}</div>
-        <div class="form-group full-span"><label>Pekerjaan Ibu</label>${this.renderPillSelector("ibu_pekerjaan", window.CONSTANTS.JOB_PARENT, ibu.pekerjaan || "")}</div>
+        <div class="form-group full-span"><label>Pendidikan Terakhir Ibu</label>${this.renderPillSelector("ibu_pendidikan", window.CONSTANTS.EDU_PARENT, ibu.pendidikan || "", true)}</div>
+        <div class="form-group full-span"><label>Pekerjaan Ibu</label>${this.renderPillSelector("ibu_pekerjaan", window.CONSTANTS.JOB_PARENT, ibu.pekerjaan || "", true)}</div>
         <div class="form-group full-span"><label>Penghasilan Ibu</label>${this.renderPillSelector("ibu_penghasilan", window.CONSTANTS.INCOME_PARENT, ibu.penghasilan || "")}</div>
 
         <div class="form-actions full-span">
@@ -702,15 +733,15 @@ window.ViewsIdentity = {
         ayah: {
           nama: fd.get("ayah_nama").trim(),
           tahunLahir: fd.get("ayah_tahunLahir").trim(),
-          pendidikan: fd.get("ayah_pendidikan"),
-          pekerjaan: fd.get("ayah_pekerjaan"),
+          pendidikan: this.readPillValue(fd, "ayah_pendidikan"),
+          pekerjaan: this.readPillValue(fd, "ayah_pekerjaan"),
           penghasilan: fd.get("ayah_penghasilan")
         },
         ibu: {
           nama: fd.get("ibu_nama").trim(),
           tahunLahir: fd.get("ibu_tahunLahir").trim(),
-          pendidikan: fd.get("ibu_pendidikan"),
-          pekerjaan: fd.get("ibu_pekerjaan"),
+          pendidikan: this.readPillValue(fd, "ibu_pendidikan"),
+          pekerjaan: this.readPillValue(fd, "ibu_pekerjaan"),
           penghasilan: fd.get("ibu_penghasilan")
         }
       };
