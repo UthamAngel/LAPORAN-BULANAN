@@ -54,7 +54,7 @@ window.UI = {
   openLoginModal() {
     if (window.AdminState.isPelihat) {
       this.openModal(
-        "Akun Pelihat Aktif",
+        "Mode Pelihat Aktif",
         `<div class="auth-status-card">
           <div class="auth-avatar grad-3"><i data-lucide="user-check"></i></div>
           <h4>${window.Utils.esc(window.AdminState.username || "Pelihat")}</h4>
