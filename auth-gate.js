@@ -1,5 +1,8 @@
 // ============================================================================
-// TAHAP 4: LOADING SCREEN, PILIHAN MASUK (ADMIN & PELIHAT TANPA AKUN)
+// TAHAP 8: LOADING SCREEN, GERBANG MASUK, TOGGLE PASSWORD, & BATAS HARIAN
+// - Tombol gerbang: "Login" (Admin) & "Masuk" (Pelihat tanpa akun)
+// - Icon mata tampil/sembunyi pada input kata sandi
+// - Batas pelihat unik harian (default 50/hari, diatur admin di Panel Admin)
 // ============================================================================
 
 window.AuthGate = {
@@ -16,6 +19,55 @@ window.AuthGate = {
       this.loadingDone = true;
       this.tryReveal();
     }, 1000);
+  },
+
+  todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  },
+
+  async checkAndRegisterDailyViewer(uid) {
+    if (!window.FB || !window.FB.db || !uid) return { allowed: true };
+    const tKey = this.todayKey();
+    let batas = 50;
+
+    try {
+      const setDoc = await window.FB.db.collection("pengaturan").doc("harian").get();
+      if (setDoc.exists && Number(setDoc.data().batasPelihatHarian) > 0) {
+        batas = Number(setDoc.data().batasPelihatHarian);
+      }
+    } catch (e) {
+      // Gunakan default 50 jika pengaturan belum tersedia
+    }
+
+    const dayRef = window.FB.db.collection("pelihatHarian").doc(tKey);
+    try {
+      const dayDoc = await dayRef.get();
+      let daftarUid = [];
+      if (dayDoc.exists) {
+        daftarUid = Array.isArray(dayDoc.data().daftarUid) ? dayDoc.data().daftarUid : [];
+      }
+
+      if (!daftarUid.includes(uid)) {
+        if (daftarUid.length >= batas) {
+          return {
+            allowed: false,
+            message: `Batas pelihat harian (${daftarUid.length} dari ${batas}) sudah tercapai hari ini. Silakan coba lagi besok.`
+          };
+        }
+        daftarUid.push(uid);
+        await dayRef.set({
+          tanggal: tKey,
+          daftarUid,
+          jumlah: daftarUid.length,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+      }
+      return { allowed: true, count: daftarUid.length, batas };
+    } catch (e) {
+      console.warn("Pengecekan batas harian dilewati sementara:", e.message);
+      return { allowed: true };
+    }
   },
 
   onAuthResolved(user, role) {
@@ -79,6 +131,15 @@ window.AuthGate = {
     if (gate) gate.classList.remove("active");
   },
 
+  togglePassword(btn) {
+    const inp = document.getElementById("gateAdminPassword");
+    if (!inp) return;
+    const isPass = inp.type === "password";
+    inp.type = isPass ? "text" : "password";
+    btn.innerHTML = `<i data-lucide="${isPass ? "eye-off" : "eye"}"></i>`;
+    if (window.lucide) window.lucide.createIcons();
+  },
+
   async selectOption(mode) {
     const infoBox = document.getElementById("entryGateNotice");
     if (infoBox) infoBox.style.display = "none";
@@ -91,10 +152,19 @@ window.AuthGate = {
     if (mode === "pelihat") {
       try {
         if (infoBox) {
-          infoBox.innerHTML = "Membuka mode Pelihat...";
+          infoBox.innerHTML = "Memeriksa akses &amp; batas harian...";
           infoBox.style.display = "block";
         }
         const user = await window.AdminAuth.enterAsPelihat();
+        const quota = await this.checkAndRegisterDailyViewer(user.uid);
+        if (!quota.allowed) {
+          await window.AdminAuth.logout();
+          if (infoBox) {
+            infoBox.innerHTML = window.Utils.esc(quota.message);
+            infoBox.style.display = "block";
+          }
+          return;
+        }
         if (window.ActivityLog) {
           window.ActivityLog.record({
             uid: user.uid,
@@ -126,17 +196,22 @@ window.AuthGate = {
         </div>
         <div class="form-group">
           <label>Kata Sandi</label>
-          <input type="password" name="password" required autocomplete="new-password" placeholder="Masukkan kata sandi">
+          <div class="password-wrap">
+            <input type="password" id="gateAdminPassword" name="password" required autocomplete="new-password" placeholder="Masukkan kata sandi">
+            <button type="button" class="pw-toggle-btn" onclick="window.AuthGate.togglePassword(this)" title="Tampilkan / Sembunyikan Kata Sandi" aria-label="Tampilkan kata sandi">
+              <i data-lucide="eye"></i>
+            </button>
+          </div>
         </div>
         <div id="gateAdminError" class="auth-error"></div>
         <div class="auth-actions">
           <button type="submit" id="gateAdminSubmitBtn" class="btn-primary full-width">
-            <i data-lucide="log-in"></i><span>Masuk sebagai Admin</span>
+            <i data-lucide="log-in"></i><span>Login</span>
           </button>
         </div>
       </form>
     `;
-    window.UI.openModal("Login Admin Sekolah", html);
+    window.UI.openModal("Login Admin", html);
 
     const form = document.getElementById("gateAdminLoginForm");
     form.addEventListener("submit", async (e) => {
@@ -149,6 +224,7 @@ window.AuthGate = {
 
       const fd = new FormData(form);
       try {
+        // Admin bebas dari batas pelihat harian
         const adminUser = await window.AdminAuth.loginAdmin(fd.get("email"), fd.get("password"));
         if (window.ActivityLog) {
           window.ActivityLog.record({
@@ -169,7 +245,7 @@ window.AuthGate = {
         }
         errBox.textContent = err.message;
         btn.disabled = false;
-        btn.innerHTML = `<i data-lucide="log-in"></i><span>Masuk sebagai Admin</span>`;
+        btn.innerHTML = `<i data-lucide="log-in"></i><span>Login</span>`;
         if (window.lucide) window.lucide.createIcons();
       }
     });

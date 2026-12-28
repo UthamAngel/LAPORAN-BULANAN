@@ -26,8 +26,9 @@
     <!-- TAHAP 1: LOADING SCREEN -->
   <div id="loadingScreen" class="loading-screen active" role="status" aria-live="polite">
     <div class="loading-card">
-      <div class="loading-logo">
-        <i data-lucide="graduation-cap"></i>
+      <div class="loading-logo logo-img-wrap">
+        <img src="logo.jpg" alt="Logo Sekolah" class="school-logo-img" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+        <i data-lucide="graduation-cap" style="display:none;"></i>
       </div>
       <div class="loading-spinner"></div>
       <h1 class="loading-title">SMP Negeri 07 Waesama</h1>
@@ -39,8 +40,9 @@
   <div id="entryGate" class="entry-gate" role="region" aria-label="Pilihan Masuk">
     <div class="entry-card">
       <div class="entry-header">
-        <div class="entry-logo">
-          <i data-lucide="shield-check"></i>
+        <div class="entry-logo logo-img-wrap">
+          <img src="logo.jpg" alt="Logo Sekolah" class="school-logo-img" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+          <i data-lucide="shield-check" style="display:none;"></i>
         </div>
         <h1 class="entry-title">SMP Negeri 07 Waesama</h1>
         <p class="entry-sub">Sistem Laporan Bulanan Sekolah • Kabupaten Buru Selatan</p>
@@ -48,20 +50,14 @@
       </div>
 
       <div class="entry-actions">
-        <button type="button" class="entry-btn entry-admin" onclick="window.AuthGate.selectOption('admin')">
+        <button type="button" class="entry-btn entry-admin entry-btn-simple" onclick="window.AuthGate.selectOption('admin')">
           <span class="entry-btn-icon"><i data-lucide="lock"></i></span>
-          <span class="entry-btn-text">
-            <strong>Login</strong>
-            <small>Akses penuh pengelolaan data sekolah</small>
-          </span>
+          <span class="entry-btn-label">Login</span>
         </button>
 
-        <button type="button" class="entry-btn entry-pelihat" onclick="window.AuthGate.selectOption('pelihat')">
+        <button type="button" class="entry-btn entry-pelihat entry-btn-simple" onclick="window.AuthGate.selectOption('pelihat')">
           <span class="entry-btn-icon"><i data-lucide="eye"></i></span>
-          <span class="entry-btn-text">
-            <strong>Masuk sebagai Pelihat</strong>
-            <small>Tanpa akun — lihat data, Cetak PDF &amp; Unduh Excel</small>
-          </span>
+          <span class="entry-btn-label">Masuk</span>
         </button>
       </div>
 
@@ -73,7 +69,10 @@
     <!-- Header Utama -->
     <header class="top-header">
       <div class="brand-block">
-        <div class="brand-logo"><i data-lucide="graduation-cap"></i></div>
+        <div class="brand-logo logo-img-wrap">
+          <img src="logo.jpg" alt="Logo Sekolah" class="school-logo-img" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+          <i data-lucide="graduation-cap" style="display:none;"></i>
+        </div>
         <div>
           <h1 class="brand-title">SMP NEGERI 07 WAESAMA</h1>
           <p class="brand-sub">Laporan Bulanan Sekolah Otomatis • Kabupaten Buru Selatan</p>
