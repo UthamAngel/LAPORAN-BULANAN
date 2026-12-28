@@ -1,20 +1,42 @@
 // ============================================================================
-// TAHAP 1: LOADING SCREEN & HALAMAN PILIHAN MASUK
-// Mengunci tampilan data sekolah sampai pengguna masuk melalui salah satu opsi.
+// TAHAP 1 & TAHAP 2: LOADING SCREEN, HALAMAN PILIHAN MASUK, & LOGIN ADMIN
+// Mengunci tampilan data sekolah sampai pengguna berhasil autentikasi.
 // ============================================================================
 
 window.AuthGate = {
-  selectedMode: null,
+  loadingDone: false,
+  authResolved: false,
+  pendingUser: null,
+  pendingRole: null,
 
   init() {
     this.hideAppShell();
     this.showLoading();
 
-    // Tampilkan loading screen sebentar lalu pindah ke halaman pilihan masuk
     setTimeout(() => {
-      this.hideLoading();
+      this.loadingDone = true;
+      this.tryReveal();
+    }, 1000);
+  },
+
+  onAuthResolved(user, role) {
+    this.authResolved = true;
+    this.pendingUser = user;
+    this.pendingRole = role;
+    this.tryReveal();
+  },
+
+  tryReveal() {
+    if (!this.loadingDone || !this.authResolved) return;
+    this.hideLoading();
+    if (this.pendingUser && this.pendingRole === "admin") {
+      this.hideEntryGate();
+      this.showAppShell();
+      if (window.UI) window.UI.renderActiveView(false);
+    } else {
+      this.hideAppShell();
       this.showEntryGate();
-    }, 1200);
+    }
   },
 
   hideAppShell() {
@@ -23,6 +45,15 @@ window.AuthGate = {
       shell.style.display = "none";
       shell.setAttribute("aria-hidden", "true");
     }
+  },
+
+  showAppShell() {
+    const shell = document.querySelector(".app-shell");
+    if (shell) {
+      shell.style.display = "block";
+      shell.setAttribute("aria-hidden", "false");
+    }
+    if (window.lucide) window.lucide.createIcons();
   },
 
   showLoading() {
@@ -44,19 +75,76 @@ window.AuthGate = {
     if (window.lucide) window.lucide.createIcons();
   },
 
+  hideEntryGate() {
+    const gate = document.getElementById("entryGate");
+    if (gate) gate.classList.remove("active");
+  },
+
   selectOption(mode) {
-    this.selectedMode = mode;
     const infoBox = document.getElementById("entryGateNotice");
-    if (!infoBox) return;
+    if (infoBox) infoBox.style.display = "none";
 
-    const labels = {
-      admin: "Mode dipilih: <strong>Login Admin</strong>. Form login Firebase Admin akan diaktifkan pada <strong>Tahap 2</strong>.",
-      pelihat: "Mode dipilih: <strong>Login Pelihat</strong>. Form login username &amp; password akan diaktifkan pada <strong>Tahap 3</strong>.",
-      tamu: "Mode dipilih: <strong>Lihat Tanpa Akun</strong>. Firebase Anonymous Authentication akan diaktifkan pada <strong>Tahap 4</strong>."
-    };
+    if (mode === "admin") {
+      this.openAdminLoginForm();
+      return;
+    }
 
-    infoBox.innerHTML = labels[mode] || "";
-    infoBox.style.display = "block";
+    if (infoBox) {
+      const labels = {
+        pelihat: "Mode dipilih: <strong>Login Pelihat</strong>. Form login username &amp; password akan diaktifkan pada <strong>Tahap 3</strong>.",
+        tamu: "Mode dipilih: <strong>Lihat Tanpa Akun</strong>. Firebase Anonymous Authentication akan diaktifkan pada <strong>Tahap 4</strong>."
+      };
+      infoBox.innerHTML = labels[mode] || "";
+      infoBox.style.display = "block";
+    }
+  },
+
+  openAdminLoginForm() {
+    const html = `
+      <form id="gateAdminLoginForm" class="auth-form" autocomplete="off">
+        <p class="card-sub mb-12">Masuk menggunakan akun Admin yang telah dibuat di Firebase Console.</p>
+        <div class="form-group">
+          <label>Email Admin</label>
+          <input type="email" name="email" required autocomplete="off" placeholder="Masukkan email admin">
+        </div>
+        <div class="form-group">
+          <label>Kata Sandi</label>
+          <input type="password" name="password" required autocomplete="new-password" placeholder="Masukkan kata sandi">
+        </div>
+        <div id="gateAdminError" class="auth-error"></div>
+        <div class="auth-actions">
+          <button type="submit" id="gateAdminSubmitBtn" class="btn-primary full-width">
+            <i data-lucide="log-in"></i><span>Masuk sebagai Admin</span>
+          </button>
+        </div>
+      </form>
+    `;
+    window.UI.openModal("Login Admin Sekolah", html);
+
+    const form = document.getElementById("gateAdminLoginForm");
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("gateAdminError");
+      const btn = document.getElementById("gateAdminSubmitBtn");
+      errBox.textContent = "";
+      btn.disabled = true;
+      btn.innerHTML = `<span>Memverifikasi...</span>`;
+
+      const fd = new FormData(form);
+      try {
+        await window.AdminAuth.loginAdmin(fd.get("email"), fd.get("password"));
+        window.UI.closeModal();
+        this.hideEntryGate();
+        this.showAppShell();
+        window.UI.toast("Berhasil login sebagai Admin.", "success");
+        window.UI.renderActiveView(true);
+      } catch (err) {
+        errBox.textContent = err.message;
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="log-in"></i><span>Masuk sebagai Admin</span>`;
+        if (window.lucide) window.lucide.createIcons();
+      }
+    });
   }
 };
 

@@ -1,16 +1,18 @@
 // ============================================================================
-// PENGATURAN ADMIN
-// Ubah email di bawah ini jika ingin mengganti akun Admin yang berhak mengedit
+// TAHAP 2: PENGATURAN & AUTENTIKASI ADMIN (FIREBASE AUTH)
+// - Hanya 1 akun admin (dibuat manual di Firebase Console)
+// - Tidak ada fitur pendaftaran admin dari website
 // ============================================================================
 window.ADMIN_CONFIG = {
   adminEmail: "rustamlapodi8184@gmail.com",
-  // Kata sandi default hanya untuk mode demo lokal jika Firebase Auth belum diaktifkan
-  // Pada penggunaan produksi, gunakan akun yang terdaftar di Firebase Authentication
-  allowLocalFallback: false
+  // Opsional: isi UID admin dari Firebase Console untuk validasi ganda di sisi klien
+  // (Keamanan utama tetap di Firestore Security Rules pada Tahap 9)
+  adminUid: ""
 };
 
 window.AdminState = {
   user: null,
+  role: null, // "admin" | "pelihat" | "tamu" | null
   isAdmin: false,
   checked: false,
   listeners: []
@@ -26,125 +28,94 @@ window.AdminAuth = {
     this.updateUI();
   },
 
-  isAdminEmail(email) {
-    if (!email) return false;
-    return email.trim().toLowerCase() === window.ADMIN_CONFIG.adminEmail.trim().toLowerCase();
+  isAdminUser(user) {
+    if (!user) return false;
+    const emailMatch = (user.email || "").trim().toLowerCase() === window.ADMIN_CONFIG.adminEmail.trim().toLowerCase();
+    if (window.ADMIN_CONFIG.adminUid) {
+      return emailMatch && user.uid === window.ADMIN_CONFIG.adminUid;
+    }
+    return emailMatch;
   },
 
   init() {
     if (window.FB && window.FB.auth) {
       window.FB.auth.onAuthStateChanged((user) => {
-        window.AdminState.user = user;
-        window.AdminState.isAdmin = !!(user && this.isAdminEmail(user.email));
+        window.AdminState.user = user || null;
+        window.AdminState.isAdmin = this.isAdminUser(user);
+        window.AdminState.role = window.AdminState.isAdmin ? "admin" : null;
         window.AdminState.checked = true;
         this.notify();
+
+        if (window.AuthGate && typeof window.AuthGate.onAuthResolved === "function") {
+          window.AuthGate.onAuthResolved(user, window.AdminState.role);
+        }
       });
     } else {
-      const saved = sessionStorage.getItem("lbs_local_admin");
-      if (saved === window.ADMIN_CONFIG.adminEmail) {
-        window.AdminState.user = { email: saved };
-        window.AdminState.isAdmin = true;
-      }
       window.AdminState.checked = true;
       this.notify();
+      if (window.AuthGate && typeof window.AuthGate.onAuthResolved === "function") {
+        window.AuthGate.onAuthResolved(null, null);
+      }
     }
   },
 
-  async login(email, password) {
+  async loginAdmin(email, password) {
     const cleanEmail = (email || "").trim().toLowerCase();
-    if (!this.isAdminEmail(cleanEmail)) {
-      throw new Error("Email tidak terdaftar sebagai Admin sekolah. Hubungi administrator.");
+    if (!window.FB || !window.FB.auth) {
+      throw new Error("Layanan Firebase Authentication belum tersedia.");
     }
-
-    if (window.FB && window.FB.auth) {
-      try {
-        const cred = await window.FB.auth.signInWithEmailAndPassword(cleanEmail, password);
-        window.AdminState.user = cred.user;
-        window.AdminState.isAdmin = true;
-        this.notify();
-        return cred.user;
-      } catch (err) {
-        if (err.code === "auth/operation-not-allowed") {
-          throw new Error("Autentikasi Email/Password belum diaktifkan di Firebase Console.");
-        } else if (err.code === "auth/user-not-found" || err.code === "auth/invalid-credential") {
-          throw new Error("Email atau kata sandi salah. Jika belum memiliki akun di Firebase Auth, klik tab Daftar Admin.");
-        } else if (err.code === "auth/wrong-password") {
-          throw new Error("Kata sandi salah.");
-        }
-        throw new Error(err.message || "Gagal login.");
+    try {
+      const cred = await window.FB.auth.signInWithEmailAndPassword(cleanEmail, password);
+      if (!this.isAdminUser(cred.user)) {
+        await window.FB.auth.signOut();
+        throw new Error("Username atau password salah.");
       }
-    } else if (window.ADMIN_CONFIG.allowLocalFallback) {
-      sessionStorage.setItem("lbs_local_admin", cleanEmail);
-      window.AdminState.user = { email: cleanEmail };
+      window.AdminState.user = cred.user;
       window.AdminState.isAdmin = true;
+      window.AdminState.role = "admin";
       this.notify();
-      return window.AdminState.user;
-    } else {
-      throw new Error("Layanan Firebase Auth tidak tersedia.");
-    }
-  },
-
-  async register(email, password) {
-    const cleanEmail = (email || "").trim().toLowerCase();
-    if (!this.isAdminEmail(cleanEmail)) {
-      throw new Error("Hanya email Admin yang ditentukan di admin.js yang dapat didaftarkan.");
-    }
-    if (!password || password.length < 6) {
-      throw new Error("Kata sandi minimal 6 karakter.");
-    }
-    if (window.FB && window.FB.auth) {
-      try {
-        const cred = await window.FB.auth.createUserWithEmailAndPassword(cleanEmail, password);
-        window.AdminState.user = cred.user;
-        window.AdminState.isAdmin = true;
-        this.notify();
-        return cred.user;
-      } catch (err) {
-        if (err.code === "auth/email-already-in-use") {
-          throw new Error("Email admin sudah terdaftar. Silakan langsung login.");
-        }
-        throw new Error(err.message || "Gagal mendaftarkan admin.");
+      return cred.user;
+    } catch (err) {
+      if (err.code === "auth/too-many-requests") {
+        throw new Error("Terlalu banyak percobaan login gagal. Silakan tunggu beberapa saat sebelum mencoba lagi.");
       }
+      if (err.code === "auth/network-request-failed") {
+        throw new Error("Koneksi internet bermasalah. Periksa jaringan Anda.");
+      }
+      if (err.code === "auth/operation-not-allowed") {
+        throw new Error("Login Email/Password belum diaktifkan di Firebase Console.");
+      }
+      // Pesan umum agar tidak membocorkan apakah akun terdaftar
+      throw new Error("Username atau password salah.");
     }
-    throw new Error("Layanan Firebase Auth tidak tersedia.");
-  },
-
-  async resetPassword(email) {
-    const cleanEmail = (email || "").trim().toLowerCase();
-    if (!this.isAdminEmail(cleanEmail)) {
-      throw new Error("Hanya email Admin terdaftar yang dapat melakukan reset kata sandi.");
-    }
-    if (window.FB && window.FB.auth) {
-      await window.FB.auth.sendPasswordResetEmail(cleanEmail);
-      return true;
-    }
-    throw new Error("Layanan Firebase Auth tidak tersedia.");
   },
 
   async logout() {
     if (window.FB && window.FB.auth && window.FB.auth.currentUser) {
       await window.FB.auth.signOut();
     }
-    sessionStorage.removeItem("lbs_local_admin");
     window.AdminState.user = null;
     window.AdminState.isAdmin = false;
+    window.AdminState.role = null;
     this.notify();
+    if (window.AuthGate) {
+      window.AuthGate.hideAppShell();
+      window.AuthGate.showEntryGate();
+    }
   },
 
   canEdit() {
-    // Tahun sebelumnya terkunci permanen & hanya admin yang boleh mengedit
     const isPrevYear = window.DataStore && window.DataStore.isYearLocked(window.DataStore.currentYear);
     return window.AdminState.isAdmin && !isPrevYear;
   },
 
   requireAdmin(actionLabel = "mengubah data") {
     if (!window.AdminState.isAdmin) {
-      window.UI.toast(`Akses terkunci. Silakan login sebagai Admin (${window.ADMIN_CONFIG.adminEmail}) untuk ${actionLabel}.`, "warning");
-      window.UI.openLoginModal();
+      if (window.UI) window.UI.toast(`Akses terkunci. Hanya Admin yang dapat ${actionLabel}.`, "warning");
       return false;
     }
     if (window.DataStore && window.DataStore.isYearLocked(window.DataStore.currentYear)) {
-      window.UI.toast(`Tahun ${window.DataStore.currentYear} adalah arsip tahun sebelumnya dan tidak dapat diubah lagi.`, "warning");
+      if (window.UI) window.UI.toast(`Tahun ${window.DataStore.currentYear} adalah arsip tahun sebelumnya dan tidak dapat diubah lagi.`, "warning");
       return false;
     }
     return true;
@@ -154,8 +125,9 @@ window.AdminAuth = {
     const btn = document.getElementById("adminAuthBtn");
     const badge = document.getElementById("modeStatusBadge");
     if (!btn) return;
+
     if (window.AdminState.isAdmin) {
-      btn.innerHTML = `<i data-lucide="shield-check"></i><span>Admin Aktif</span>`;
+      btn.innerHTML = `<i data-lucide="shield-check"></i><span>Admin</span>`;
       btn.classList.add("is-admin");
       if (badge) {
         const locked = window.DataStore && window.DataStore.isYearLocked(window.DataStore.currentYear);
@@ -164,10 +136,10 @@ window.AdminAuth = {
           : `<span class="dot active"></span> Mode Admin (Edit Aktif)`;
       }
     } else {
-      btn.innerHTML = `<i data-lucide="lock"></i><span>Login Admin</span>`;
+      btn.innerHTML = `<i data-lucide="log-out"></i><span>Keluar</span>`;
       btn.classList.remove("is-admin");
       if (badge) {
-        badge.innerHTML = `<span class="dot readonly"></span> Mode Tamu (Baca Saja)`;
+        badge.innerHTML = `<span class="dot readonly"></span> Belum Masuk`;
       }
     }
     if (window.lucide) window.lucide.createIcons();

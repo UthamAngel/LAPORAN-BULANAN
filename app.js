@@ -57,8 +57,8 @@ window.UI = {
         "Akun Admin Aktif",
         `<div class="auth-status-card">
           <div class="auth-avatar grad-1"><i data-lucide="shield-check"></i></div>
-          <h4>${window.Utils.esc(window.AdminState.user?.email || window.ADMIN_CONFIG.adminEmail)}</h4>
-          <p class="card-sub">Anda memiliki hak penuh untuk menambah, mengubah, dan menghapus data bulan aktif & mendatang.</p>
+          <h4>${window.Utils.esc(window.AdminState.user?.email || "")}</h4>
+          <p class="card-sub">Anda memiliki hak penuh untuk melihat, menambah, mengubah, menghapus data, serta Cetak PDF dan Unduh Excel.</p>
           <div class="form-actions" style="justify-content:center;margin-top:16px;">
             <button class="btn-secondary" onclick="window.UI.closeModal()">Tutup</button>
             <button class="btn-danger" onclick="window.UI.doLogout()"><i data-lucide="log-out"></i> Keluar (Logout)</button>
@@ -67,79 +67,13 @@ window.UI = {
       );
       return;
     }
-
-    this.openModal(
-      "Login Admin Sekolah",
-      `<form id="loginAdminForm" class="auth-form">
-        <p class="card-sub mb-12">Masukkan email admin yang dikonfigurasi pada <code>admin.js</code> untuk membuka akses edit.</p>
-        <div class="form-group">
-          <label>Email Admin</label>
-          <input type="email" name="email" required autocomplete="off" placeholder="Masukkan email admin">
-        </div>
-        <div class="form-group">
-          <label>Kata Sandi</label>
-          <input type="password" name="password" required placeholder="Minimal 6 karakter">
-        </div>
-        <div id="authErrorMsg" class="auth-error"></div>
-        <div class="auth-actions">
-          <button type="submit" class="btn-primary full-width"><i data-lucide="log-in"></i> Masuk sebagai Admin</button>
-          <div class="auth-secondary-row">
-            <button type="button" class="link-btn" onclick="window.UI.doRegister()">Daftar Admin Baru</button>
-            <button type="button" class="link-btn" onclick="window.UI.doResetPassword()">Lupa Kata Sandi?</button>
-          </div>
-        </div>
-      </form>`
-    );
-
-    document.getElementById("loginAdminForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const errBox = document.getElementById("authErrorMsg");
-      errBox.textContent = "";
-      const fd = new FormData(e.target);
-      try {
-        await window.AdminAuth.login(fd.get("email"), fd.get("password"));
-        this.closeModal();
-        this.toast("Berhasil login sebagai Admin!", "success");
-        this.renderActiveView(false);
-      } catch (err) {
-        errBox.textContent = err.message;
-      }
-    });
-  },
-
-  async doRegister() {
-    const form = document.getElementById("loginAdminForm");
-    if (!form) return;
-    const errBox = document.getElementById("authErrorMsg");
-    errBox.textContent = "";
-    const email = form.email.value;
-    const pass = form.password.value;
-    try {
-      await window.AdminAuth.register(email, pass);
-      this.closeModal();
-      this.toast("Akun Admin berhasil didaftarkan & langsung masuk!", "success");
-      this.renderActiveView(false);
-    } catch (err) {
-      errBox.textContent = err.message;
-    }
-  },
-
-  async doResetPassword() {
-    const form = document.getElementById("loginAdminForm");
-    if (!form) return;
-    const errBox = document.getElementById("authErrorMsg");
-    try {
-      await window.AdminAuth.resetPassword(form.email.value);
-      this.toast("Link reset kata sandi telah dikirim ke email Admin.", "success");
-    } catch (err) {
-      errBox.textContent = err.message;
-    }
+    if (window.AuthGate) window.AuthGate.openAdminLoginForm();
   },
 
   async doLogout() {
     await window.AdminAuth.logout();
     this.closeModal();
-    this.toast("Anda telah keluar. Sekarang dalam mode baca saja.", "info");
+    this.toast("Anda telah keluar dari akun Admin.", "info");
     this.renderActiveView(false);
   },
 
