@@ -13,7 +13,7 @@ window.CONSTANTS = {
   CLASS_GRADES: ["VII", "VIII", "IX"],
   RELIGIONS: ["Islam", "Protestan", "Katolik", "Hindu", "Budha", "Konghuchu"],
   STATUS_GTK: ["PNS", "PPPK", "Honor Sekolah"],
-  EDU_GTK: ["Tidak Sekolah", "SMA", "S1", "S2", "S3"],
+  EDU_GTK: ["Putus Sekolah", "SD/Sederajat", "SMP/Sederajat", "SMA/Sederajat", "D2", "D3", "S1", "S2", "S3", "Lainnya"],
   EDU_PARENT: ["Tidak Sekolah", "SD", "SMP", "SMA", "D3", "S1", "S2", "S3"],
   JOB_PARENT: ["Tidak Bekerja", "Petani", "Nelayan", "Wiraswasta", "Pedagang", "PNS", "TNI/Polri", "Karyawan Swasta", "Buruh", "Lainnya"],
   INCOME_PARENT: [

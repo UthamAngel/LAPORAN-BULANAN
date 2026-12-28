@@ -9,6 +9,96 @@ window.ViewsIdentity = {
   filterKelas: "ALL",
   searchQuery: "",
 
+  selectedIds: new Set(),
+
+  toggleSelect(id, checked) {
+    if (checked) this.selectedIds.add(id);
+    else this.selectedIds.delete(id);
+    this.updateBulkBar();
+  },
+
+  toggleSelectAll(checked) {
+    const boxes = document.querySelectorAll(".row-select-cb");
+    boxes.forEach((b) => {
+      b.checked = checked;
+      const id = b.getAttribute("data-id");
+      if (checked) this.selectedIds.add(id);
+      else this.selectedIds.delete(id);
+    });
+    this.updateBulkBar();
+  },
+
+  clearSelection() {
+    this.selectedIds.clear();
+    const content = document.getElementById("mainView");
+    if (content) this.render(content);
+  },
+
+  updateBulkBar() {
+    const bar = document.getElementById("bulkDeleteBar");
+    const cnt = document.getElementById("bulkSelectedCount");
+    if (!bar || !cnt) return;
+    const n = this.selectedIds.size;
+    cnt.textContent = n;
+    bar.style.display = n > 0 ? "flex" : "none";
+  },
+
+  async deleteSelected() {
+    if (!window.AdminAuth.requireAdmin("menghapus data terpilih")) return;
+    const ids = Array.from(this.selectedIds);
+    if (!ids.length) return;
+    const typeMap = { guru: "teachers", tendik: "staff", siswa: "students" };
+    const labelMap = { guru: "Guru", tendik: "Tenaga Kependidikan", siswa: "Siswa" };
+    const type = typeMap[this.subTab];
+    if (!confirm(`Hapus ${ids.length} data ${labelMap[this.subTab]} yang dipilih mulai bulan ini ke depan?`)) return;
+
+    await window.DataStore.updateCurrentAndForward((s) => {
+      s[type] = (s[type] || []).filter((x) => !ids.includes(x.id));
+      return s;
+    });
+    this.selectedIds.clear();
+    window.UI.toast(`${ids.length} data ${labelMap[this.subTab]} berhasil dihapus bersamaan.`, "success");
+  },
+
+  renderEduField(currentVal) {
+    const list = window.CONSTANTS.EDU_GTK;
+    const raw = (currentVal || "").trim();
+    const isCustom = raw && !list.includes(raw) && raw !== "SMA";
+    const selected = raw === "SMA" ? "SMA/Sederajat" : (isCustom ? "Lainnya" : raw);
+    const showManual = selected === "Lainnya";
+
+    return `
+      <select name="pendidikan" onchange="window.ViewsIdentity.onEduChange(this)">
+        ${list.map((e) => `<option value="${window.Utils.esc(e)}" ${selected === e ? "selected" : ""}>${window.Utils.esc(e)}</option>`).join("")}
+      </select>
+      <input type="text" name="pendidikan_manual" id="eduManualInput"
+        placeholder="Tulis pendidikan terakhir secara manual..."
+        value="${isCustom ? window.Utils.esc(raw) : ""}"
+        style="margin-top:6px; display:${showManual ? "block" : "none"};">
+    `;
+  },
+
+  onEduChange(sel) {
+    const inp = document.getElementById("eduManualInput");
+    if (!inp) return;
+    if (sel.value === "Lainnya") {
+      inp.style.display = "block";
+      inp.focus();
+    } else {
+      inp.style.display = "none";
+      inp.value = "";
+    }
+  },
+
+  readEduValue(fd) {
+    const sel = (fd.get("pendidikan") || "").trim();
+    if (sel === "Lainnya") {
+      const manual = (fd.get("pendidikan_manual") || "").trim();
+      return manual || "Lainnya";
+    }
+    return sel;
+  },
+
   setSearch(q) {
     this.searchQuery = String(q || "").trim();
     const content = document.getElementById("mainView");
@@ -29,6 +119,7 @@ window.ViewsIdentity = {
   setSubTab(tab) {
     this.subTab = tab;
     this.searchQuery = "";
+    this.selectedIds.clear();
     const content = document.getElementById("mainView");
     if (content) this.render(content);
   },
@@ -99,6 +190,7 @@ window.ViewsIdentity = {
     const list = allGuru.filter((t) => this.matchQuery([t.nama, t.nip, t.nuptk, t.mapel, t.status, t.jabatan]));
     const rows = list.length ? list.map((t, i) => `
       <tr>
+        <td class="text-center admin-only"><input type="checkbox" class="row-select-cb" data-id="${t.id}" ${this.selectedIds.has(t.id) ? "checked" : ""} onchange="window.ViewsIdentity.toggleSelect('${t.id}', this.checked)"></td>
         <td class="text-center">${i + 1}</td>
         <td><strong>${window.Utils.esc(t.nama)}</strong><div class="sub-cell">${window.Utils.esc(t.mapel || "-")}</div></td>
         <td>${window.Utils.esc(t.nip || "-")}<div class="sub-cell">NUPTK: ${window.Utils.esc(t.nuptk || "-")}</div></td>
@@ -113,7 +205,7 @@ window.ViewsIdentity = {
           <button class="icon-btn danger" title="Hapus" onclick="window.ViewsIdentity.deleteItem('teachers','${t.id}','${window.Utils.esc(t.nama)}')"><i data-lucide="trash-2"></i></button>
         </td>
       </tr>
-    `).join("") : `<tr><td colspan="9" class="empty-cell">Belum ada data Guru pada bulan ini. Klik "Tambah Guru" untuk mengisi.</td></tr>`;
+    `).join("") : `<tr><td colspan="10" class="empty-cell">Belum ada data Guru pada bulan ini. Klik "Tambah Guru" untuk mengisi.</td></tr>`;
 
     return `
       <div class="glass-card">
@@ -142,11 +234,18 @@ window.ViewsIdentity = {
           <input id="identitySearchInput" type="text" value="${window.Utils.esc(this.searchQuery)}" placeholder="Cari nama, NIP, NUPTK, mata pelajaran, status..." oninput="window.ViewsIdentity.setSearch(this.value)">
           ${this.searchQuery ? `<button class="btn-sm btn-secondary" onclick="window.ViewsIdentity.setSearch('')">Reset</button>` : ""}
         </div>
+        <div id="bulkDeleteBar" class="bulk-delete-bar admin-only" style="display:none;">
+          <span><strong id="bulkSelectedCount">0</strong> data dipilih</span>
+          <div class="btn-group">
+            <button type="button" class="btn-secondary btn-sm" onclick="window.ViewsIdentity.clearSelection()">Batal Pilih</button>
+            <button type="button" class="btn-danger btn-sm" onclick="window.ViewsIdentity.deleteSelected()"><i data-lucide="trash-2"></i><span>Hapus Terpilih</span></button>
+          </div>
+        </div>
         <div class="table-wrap identity-table-wrap">
           <table class="data-table identity-table">
             <thead>
               <tr>
-                <th class="col-no">No</th><th>Nama Lengkap / Mapel</th><th>NIP / NUPTK</th><th>L/P</th>
+                <th class="col-cb admin-only"><input type="checkbox" title="Pilih Semua" onclick="window.ViewsIdentity.toggleSelectAll(this.checked)"></th><th class="col-no">No</th><th>Nama Lengkap / Mapel</th><th>NIP / NUPTK</th><th>L/P</th>
                 <th>TTL</th><th>Status / Pangkat / Gol</th><th>Jabatan / Sertifikasi</th>
                 <th>Pendidikan Terakhir</th><th class="admin-only">Aksi</th>
               </tr>
@@ -187,7 +286,7 @@ window.ViewsIdentity = {
           <select name="golongan">${window.CONSTANTS.GOLONGAN.map((g) => `<option ${d.golongan === g ? "selected" : ""}>${g}</option>`).join("")}</select>
         </div>
         <div class="form-group"><label>Pendidikan Terakhir</label>
-          <select name="pendidikan">${window.CONSTANTS.EDU_GTK.map((e) => `<option ${d.pendidikan === e ? "selected" : ""}>${e}</option>`).join("")}</select>
+          ${this.renderEduField(d.pendidikan)}
         </div>
         <div class="form-group"><label>Tahun Lulus</label><input type="number" name="tahunLulus" value="${window.Utils.esc(d.tahunLulus || "")}"></div>
         <div class="form-group"><label>Nama Sekolah Terakhir</label><input name="sekolahTerakhir" value="${window.Utils.esc(d.sekolahTerakhir || "")}"></div>
@@ -217,7 +316,7 @@ window.ViewsIdentity = {
         status: fd.get("status"),
         pangkat: fd.get("pangkat").trim(),
         golongan: fd.get("golongan"),
-        pendidikan: fd.get("pendidikan"),
+        pendidikan: this.readEduValue(fd),
         tahunLulus: fd.get("tahunLulus").trim(),
         sekolahTerakhir: fd.get("sekolahTerakhir").trim(),
         mapel: fd.get("mapel").trim(),
@@ -275,6 +374,7 @@ window.ViewsIdentity = {
     const list = allTendik.filter((s) => this.matchQuery([s.nama, s.nip, s.nuptk, s.status, s.jabatan]));
     const rows = list.length ? list.map((s, i) => `
       <tr>
+        <td class="text-center admin-only"><input type="checkbox" class="row-select-cb" data-id="${s.id}" ${this.selectedIds.has(s.id) ? "checked" : ""} onchange="window.ViewsIdentity.toggleSelect('${s.id}', this.checked)"></td>
         <td class="text-center">${i + 1}</td>
         <td><strong>${window.Utils.esc(s.nama)}</strong></td>
         <td>${window.Utils.esc(s.nip || "-")}<div class="sub-cell">NUPTK: ${window.Utils.esc(s.nuptk || "-")}</div></td>
@@ -289,7 +389,7 @@ window.ViewsIdentity = {
           <button class="icon-btn danger" title="Hapus" onclick="window.ViewsIdentity.deleteItem('staff','${s.id}','${window.Utils.esc(s.nama)}')"><i data-lucide="trash-2"></i></button>
         </td>
       </tr>
-    `).join("") : `<tr><td colspan="9" class="empty-cell">Belum ada data Tenaga Kependidikan pada bulan ini.</td></tr>`;
+    `).join("") : `<tr><td colspan="10" class="empty-cell">Belum ada data Tenaga Kependidikan pada bulan ini.</td></tr>`;
 
     return `
       <div class="glass-card">
@@ -318,11 +418,18 @@ window.ViewsIdentity = {
           <input id="identitySearchInput" type="text" value="${window.Utils.esc(this.searchQuery)}" placeholder="Cari nama, NIP, NUPTK, jabatan, status..." oninput="window.ViewsIdentity.setSearch(this.value)">
           ${this.searchQuery ? `<button class="btn-sm btn-secondary" onclick="window.ViewsIdentity.setSearch('')">Reset</button>` : ""}
         </div>
+        <div id="bulkDeleteBar" class="bulk-delete-bar admin-only" style="display:none;">
+          <span><strong id="bulkSelectedCount">0</strong> data dipilih</span>
+          <div class="btn-group">
+            <button type="button" class="btn-secondary btn-sm" onclick="window.ViewsIdentity.clearSelection()">Batal Pilih</button>
+            <button type="button" class="btn-danger btn-sm" onclick="window.ViewsIdentity.deleteSelected()"><i data-lucide="trash-2"></i><span>Hapus Terpilih</span></button>
+          </div>
+        </div>
         <div class="table-wrap identity-table-wrap">
           <table class="data-table identity-table">
             <thead>
               <tr>
-                <th class="col-no">No</th><th>Nama Lengkap</th><th>NIP / NUPTK</th><th>L/P</th>
+                <th class="col-cb admin-only"><input type="checkbox" title="Pilih Semua" onclick="window.ViewsIdentity.toggleSelectAll(this.checked)"></th><th class="col-no">No</th><th>Nama Lengkap</th><th>NIP / NUPTK</th><th>L/P</th>
                 <th>TTL</th><th>Status / Pangkat / Gol</th><th>Jabatan</th>
                 <th>Pendidikan Terakhir</th><th class="admin-only">Aksi</th>
               </tr>
@@ -363,7 +470,7 @@ window.ViewsIdentity = {
           <select name="golongan">${window.CONSTANTS.GOLONGAN.map((g) => `<option ${d.golongan === g ? "selected" : ""}>${g}</option>`).join("")}</select>
         </div>
         <div class="form-group"><label>Pendidikan Terakhir</label>
-          <select name="pendidikan">${window.CONSTANTS.EDU_GTK.map((e) => `<option ${d.pendidikan === e ? "selected" : ""}>${e}</option>`).join("")}</select>
+          ${this.renderEduField(d.pendidikan)}
         </div>
         <div class="form-group"><label>Tahun Lulus</label><input type="number" name="tahunLulus" value="${window.Utils.esc(d.tahunLulus || "")}"></div>
         <div class="form-group"><label>Nama Sekolah Terakhir</label><input name="sekolahTerakhir" value="${window.Utils.esc(d.sekolahTerakhir || "")}"></div>
@@ -391,7 +498,7 @@ window.ViewsIdentity = {
         status: fd.get("status"),
         pangkat: fd.get("pangkat").trim(),
         golongan: fd.get("golongan"),
-        pendidikan: fd.get("pendidikan"),
+        pendidikan: this.readEduValue(fd),
         tahunLulus: fd.get("tahunLulus").trim(),
         sekolahTerakhir: fd.get("sekolahTerakhir").trim(),
         jabatan: fd.get("jabatan") || "Petugas TU"
@@ -454,6 +561,7 @@ window.ViewsIdentity = {
       const usia = window.Utils.calcAge(s.tglLahir, window.DataStore.currentYear, window.DataStore.currentMonth);
       return `
         <tr>
+          <td class="text-center admin-only"><input type="checkbox" class="row-select-cb" data-id="${s.id}" ${this.selectedIds.has(s.id) ? "checked" : ""} onchange="window.ViewsIdentity.toggleSelect('${s.id}', this.checked)"></td>
           <td class="text-center">${i + 1}</td>
           <td><strong>${window.Utils.esc(s.nama)}</strong><div class="sub-cell">Asal: ${window.Utils.esc(s.sekolahAsal || "-")}</div></td>
           <td>${window.Utils.esc(s.nis || "-")}<div class="sub-cell">NISN: ${window.Utils.esc(s.nisn || "-")}</div></td>
@@ -470,7 +578,7 @@ window.ViewsIdentity = {
           </td>
         </tr>
       `;
-    }).join("") : `<tr><td colspan="10" class="empty-cell">Belum ada data Siswa pada filter ini.</td></tr>`;
+    }).join("") : `<tr><td colspan="11" class="empty-cell">Belum ada data Siswa pada filter ini.</td></tr>`;
 
     return `
       <div class="glass-card">
@@ -500,11 +608,18 @@ window.ViewsIdentity = {
           ${this.searchQuery ? `<button class="btn-sm btn-secondary" onclick="window.ViewsIdentity.setSearch('')">Reset</button>` : ""}
         </div>
         <div class="pill-choice-group filter-bar">${filterBtns}</div>
+        <div id="bulkDeleteBar" class="bulk-delete-bar admin-only" style="display:none;">
+          <span><strong id="bulkSelectedCount">0</strong> data dipilih</span>
+          <div class="btn-group">
+            <button type="button" class="btn-secondary btn-sm" onclick="window.ViewsIdentity.clearSelection()">Batal Pilih</button>
+            <button type="button" class="btn-danger btn-sm" onclick="window.ViewsIdentity.deleteSelected()"><i data-lucide="trash-2"></i><span>Hapus Terpilih</span></button>
+          </div>
+        </div>
         <div class="table-wrap identity-table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>No</th><th>Nama Siswa</th><th>NIS / NISN</th><th>Kelas</th><th>L/P</th>
+                <th class="col-cb admin-only"><input type="checkbox" title="Pilih Semua" onclick="window.ViewsIdentity.toggleSelectAll(this.checked)"></th><th class="col-no">No</th><th>Nama Siswa</th><th>NIS / NISN</th><th>Kelas</th><th>L/P</th>
                 <th>TTL & Usia</th><th>Agama</th><th>Identitas Ayah</th><th>Identitas Ibu</th><th class="admin-only">Aksi</th>
               </tr>
             </thead>
