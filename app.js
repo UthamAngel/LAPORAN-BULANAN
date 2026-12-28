@@ -14,7 +14,8 @@ window.NAV_ITEMS = [
 window.MORE_NAV_ITEMS = [
   { id: "mutasi", label: "Mutasi Keluar", icon: "user-minus", grad: "grad-7" },
   { id: "naiklulus", label: "Naik dan Lulus", icon: "graduation-cap", grad: "grad-8" },
-  { id: "excel", label: "Unduh Excel", icon: "file-spreadsheet", grad: "grad-9" }
+  { id: "excel", label: "Unduh Excel", icon: "file-spreadsheet", grad: "grad-9" },
+  { id: "paneladmin", label: "Panel Admin", icon: "shield-check", grad: "grad-1", adminOnly: true }
 ];
 
 window.UI = {
@@ -129,7 +130,7 @@ window.UI = {
       </button>
     `;
 
-    drawer.innerHTML = window.MORE_NAV_ITEMS.map((it) => `
+    drawer.innerHTML = window.MORE_NAV_ITEMS.filter((it) => !it.adminOnly || window.AdminState.isAdmin).map((it) => `
       <button class="drawer-item ${this.currentRoute === it.id ? "active" : ""}" onclick="window.UI.navigate('${it.id}')">
         <span class="tab-icon ${it.grad}"><i data-lucide="${it.icon}"></i></span>
         <span>${it.label}</span>
@@ -286,6 +287,7 @@ window.UI = {
       case "mutasi": window.ViewsMutations.renderMutasi(view); break;
       case "naiklulus": window.ViewsMutations.renderNaikLulus(view); break;
       case "excel": window.ViewsMutations.renderExcel(view); break;
+      case "paneladmin": window.ViewsAdmin.render(view); break;
       default: window.ViewsCharts.render(view);
     }
     if (window.AdminAuth) window.AdminAuth.updateUI();
@@ -325,6 +327,7 @@ document.addEventListener("DOMContentLoaded", () => {
     window.UI.renderActiveView(false);
   });
 
+  window.AdminAuth.onChange(() => window.UI.renderNav());
   window.AdminAuth.init();
   window.DataStore.init();
 });
