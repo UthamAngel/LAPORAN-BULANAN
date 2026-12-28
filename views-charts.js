@@ -260,7 +260,7 @@ window.ViewsCharts = {
     });
     rows += `<tr class="total-row"><td>Total</td><td class="text-center">${tL}</td><td class="text-center">${tP}</td><td class="text-center">${tL + tP}</td></tr>`;
     const table = `<table><thead><tr><th>Status Guru</th><th>Laki-laki (L)</th><th>Perempuan (P)</th><th>Jumlah</th></tr></thead><tbody>${rows}</tbody></table>`;
-    window.PdfPrint.printChartCanvas("chartGuru", "GRAFIK KEADAAN GURU", `Periode: ${period}`, table);
+    window.PdfPrint.printChartCanvas("chartGuru", "GRAFIK KEADAAN GURU", `Periode: ${period}`, table, this.instances.guru);
   },
 
   printTendik() {
@@ -276,7 +276,7 @@ window.ViewsCharts = {
     });
     rows += `<tr class="total-row"><td>Total</td><td class="text-center">${tL}</td><td class="text-center">${tP}</td><td class="text-center">${tL + tP}</td></tr>`;
     const table = `<table><thead><tr><th>Status Tenaga Kependidikan</th><th>Laki-laki (L)</th><th>Perempuan (P)</th><th>Jumlah</th></tr></thead><tbody>${rows}</tbody></table>`;
-    window.PdfPrint.printChartCanvas("chartTendik", "GRAFIK KEADAAN TENAGA KEPENDIDIKAN", `Periode: ${period}`, table);
+    window.PdfPrint.printChartCanvas("chartTendik", "GRAFIK KEADAAN TENAGA KEPENDIDIKAN", `Periode: ${period}`, table, this.instances.tendik);
   },
 
   printSiswa() {
@@ -292,7 +292,7 @@ window.ViewsCharts = {
     });
     rows += `<tr class="total-row"><td>Total</td><td class="text-center">${tL}</td><td class="text-center">${tP}</td><td class="text-center">${tL + tP}</td></tr>`;
     const table = `<table><thead><tr><th>Kelas</th><th>Laki-laki (L)</th><th>Perempuan (P)</th><th>Jumlah</th></tr></thead><tbody>${rows}</tbody></table>`;
-    window.PdfPrint.printChartCanvas("chartSiswa", "GRAFIK KEADAAN SISWA", `Periode: ${period}`, table);
+    window.PdfPrint.printChartCanvas("chartSiswa", "GRAFIK KEADAAN SISWA", `Periode: ${period}`, table, this.instances.siswa);
   },
 
   printSarpras() {
@@ -305,7 +305,7 @@ window.ViewsCharts = {
       rows += `<tr><td class="text-center">${i + 1}</td><td>${s.label}</td><td class="text-center">${j}</td><td class="text-center">${b}</td><td class="text-center">${r}</td><td class="text-center">${Math.max(0, j - b - r)}</td></tr>`;
     });
     const table = `<table><thead><tr><th>No</th><th>Jenis Ruang</th><th>Jumlah</th><th>Rusak Berat</th><th>Rusak Ringan</th><th>Baik</th></tr></thead><tbody>${rows}</tbody></table>`;
-    window.PdfPrint.printChartCanvas("chartSarpras", "GRAFIK TINGKAT KERUSAKAN SARANA DAN PRASARANA", `Periode: ${period}`, table);
+    window.PdfPrint.printChartCanvas("chartSarpras", "GRAFIK TINGKAT KERUSAKAN SARANA DAN PRASARANA", `Periode: ${period}`, table, this.instances.sarpras);
   },
 
   printBuku() {
@@ -327,6 +327,6 @@ window.ViewsCharts = {
       rows += `<tr><td class="text-center">${i + 1}</td><td>${b.label}</td><td class="text-center">${j}</td><td class="text-center">${r}</td><td class="text-center">${bk}</td></tr>`;
     });
     const table = `<table><thead><tr><th>No</th><th>Mata Pelajaran / Kategori</th><th>Total Buku</th><th>Rusak</th><th>Baik</th></tr></thead><tbody>${rows}</tbody></table>`;
-    window.PdfPrint.printChartCanvas("chartBuku", "GRAFIK TINGKAT KERUSAKAN BUKU PERPUSTAKAAN", `Periode: ${period}`, table);
+    window.PdfPrint.printChartCanvas("chartBuku", "GRAFIK TINGKAT KERUSAKAN BUKU PERPUSTAKAAN", `Periode: ${period}`, table, this.instances.buku);
   }
 };

@@ -1,7 +1,8 @@
 // ============================================================================
-// CETAK PDF STANDAR A4 LANDSCAPE
-// Cover resmi Kabupaten Buru Selatan / Dinas Pendidikan / SMP Negeri 07 Waesama
-// Garis tebal di bawah cover, judul tengah, subjudul kiri, tanda tangan kanan bawah.
+// CETAK PDF STANDAR A4 (PILIHAN ORIENTASI LANDSCAPE & PORTRAIT)
+// - Keterangan warna (legend), label sumbu X/Y, dan grid grafik otomatis
+//   berwarna gelap di atas latar putih saat dicetak agar selalu jelas!
+// - Cover resmi Kabupaten Buru Selatan / Dinas Pendidikan / SMP Negeri 07 Waesama
 // ============================================================================
 
 window.PdfPrint = {
@@ -21,20 +22,34 @@ window.PdfPrint = {
 <head>
 <meta charset="UTF-8">
 <title>${window.Utils.esc(title)} - ${bulanNama} ${tahun}</title>
-<style>
+<style id="pageOrientationStyle">
   @page {
     size: A4 landscape;
     margin: 12mm 14mm 12mm 14mm;
   }
+</style>
+<style>
   * { box-sizing: border-box; }
   body {
     font-family: "Times New Roman", Times, serif;
     color: #111;
     margin: 0;
-    padding: 0;
+    padding: 58px 20px 24px 20px;
     font-size: 10pt;
     line-height: 1.35;
+    background: #e2e8f0;
+  }
+  .paper {
     background: #fff;
+    margin: 0 auto;
+    padding: 12mm 14mm;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.18);
+    width: 297mm;
+    max-width: 100%;
+    transition: width 0.25s ease;
+  }
+  body.mode-portrait .paper {
+    width: 210mm;
   }
   .cover {
     text-align: center;
@@ -93,15 +108,38 @@ window.PdfPrint = {
   .kv-table td.label { width: 32%; font-weight: bold; background: #f8f9fc; }
   .chart-print-box {
     text-align: center;
-    margin: 10px 0 16px 0;
+    margin: 10px 0 14px 0;
     page-break-inside: avoid;
   }
   .chart-print-box img {
-    max-width: 92%;
-    max-height: 320px;
-    border: 1px solid #ddd;
+    max-width: 96%;
+    max-height: 340px;
+    border: 1px solid #cbd5e1;
     padding: 8px;
     background: #fff;
+  }
+  .chart-legend-print {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 8px;
+    font-family: Arial, sans-serif;
+    font-size: 9.5pt;
+    font-weight: bold;
+    color: #111;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .legend-swatch {
+    width: 16px;
+    height: 11px;
+    border-radius: 2px;
+    display: inline-block;
+    border: 1px solid rgba(0,0,0,0.25);
   }
   .signature-wrap {
     width: 100%;
@@ -123,28 +161,69 @@ window.PdfPrint = {
   }
   .print-toolbar {
     position: fixed;
-    top: 12px;
-    right: 12px;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: rgba(15, 23, 42, 0.96);
+    padding: 10px 18px;
     display: flex;
-    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
     z-index: 999;
+    font-family: "Segoe UI", Arial, sans-serif;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.35);
   }
-  .print-toolbar button {
-    background: linear-gradient(135deg, #FF2CDF, #0014FF);
-    color: #fff;
-    border: none;
-    padding: 8px 16px;
+  .toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .toolbar-label {
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 600;
+    margin-right: 4px;
+  }
+  .tb-btn {
+    background: #334155;
+    color: #f8fafc;
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 7px 14px;
     border-radius: 999px;
-    font-family: sans-serif;
+    font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+    transition: all 0.18s ease;
   }
-  .print-toolbar button.secondary {
-    background: #334155;
+  .tb-btn:hover { filter: brightness(1.12); }
+  .tb-btn.active {
+    background: #0ea5e9;
+    border-color: #38bdf8;
+    color: #fff;
+  }
+  .tb-btn.print-main {
+    background: linear-gradient(135deg, #FF2CDF, #0014FF);
+    border: none;
+    padding: 8px 18px;
   }
   @media print {
+    body {
+      background: #fff;
+      padding: 0;
+    }
+    .paper {
+      width: 100% !important;
+      padding: 0;
+      box-shadow: none;
+    }
     .print-toolbar { display: none !important; }
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
   }
   tr.total-row td {
     font-weight: bold;
@@ -152,44 +231,66 @@ window.PdfPrint = {
   }
 </style>
 </head>
-<body>
+<body class="mode-landscape">
   <div class="print-toolbar">
-    <button onclick="window.print()">Cetak / Simpan PDF (A4 Landscape)</button>
-    <button class="secondary" onclick="window.close()">Tutup</button>
+    <div class="toolbar-group">
+      <span class="toolbar-label">Orientasi Kertas:</span>
+      <button type="button" id="btnLandscape" class="tb-btn active" onclick="setOrientation('landscape')">A4 Landscape</button>
+      <button type="button" id="btnPortrait" class="tb-btn" onclick="setOrientation('portrait')">A4 Portrait</button>
+    </div>
+    <div class="toolbar-group">
+      <button type="button" class="tb-btn print-main" onclick="window.print()">Cetak / Simpan PDF</button>
+      <button type="button" class="tb-btn" onclick="window.close()">Tutup</button>
+    </div>
   </div>
 
-  <div class="cover">
-    <div class="l1">${c.line1}</div>
-    <div class="l2">${c.line2}</div>
-    <div class="l3">${c.line3}</div>
-    <div class="l4">${c.line4}</div>
-  </div>
-  <div class="thick-line"></div>
+  <div class="paper">
+    <div class="cover">
+      <div class="l1">${c.line1}</div>
+      <div class="l2">${c.line2}</div>
+      <div class="l3">${c.line3}</div>
+      <div class="l4">${c.line4}</div>
+    </div>
+    <div class="thick-line"></div>
 
-  <div class="main-title">${window.Utils.esc(title)}</div>
-  <div class="subtitle">${window.Utils.esc(subtitle)}</div>
+    <div class="main-title">${window.Utils.esc(title)}</div>
+    <div class="subtitle">${window.Utils.esc(subtitle)}</div>
 
-  ${bodyHtml}
+    ${bodyHtml}
 
-  <div class="signature-wrap">
-    <div class="signature-box">
-      <div>${window.Utils.esc(desa)}, ${tanggalAuto}</div>
-      <div>Kepala Sekolah,</div>
-      <div class="signature-space"></div>
-      <div class="kepsek-name">${window.Utils.esc(kepsekNama)}</div>
-      <div>NIP. ${window.Utils.esc(kepsekNip)}</div>
+    <div class="signature-wrap">
+      <div class="signature-box">
+        <div>${window.Utils.esc(desa)}, ${tanggalAuto}</div>
+        <div>Kepala Sekolah,</div>
+        <div class="signature-space"></div>
+        <div class="kepsek-name">${window.Utils.esc(kepsekNama)}</div>
+        <div>NIP. ${window.Utils.esc(kepsekNip)}</div>
+      </div>
     </div>
   </div>
 
   <script>
-    window.addEventListener("load", function() {
-      setTimeout(function(){ window.print(); }, 400);
-    });
+    function setOrientation(mode) {
+      var styleEl = document.getElementById("pageOrientationStyle");
+      var bLand = document.getElementById("btnLandscape");
+      var bPort = document.getElementById("btnPortrait");
+      if (mode === "portrait") {
+        styleEl.innerHTML = "@page { size: A4 portrait; margin: 12mm 12mm 12mm 12mm; }";
+        document.body.className = "mode-portrait";
+        bPort.classList.add("active");
+        bLand.classList.remove("active");
+      } else {
+        styleEl.innerHTML = "@page { size: A4 landscape; margin: 12mm 14mm 12mm 14mm; }";
+        document.body.className = "mode-landscape";
+        bLand.classList.add("active");
+        bPort.classList.remove("active");
+      }
+    }
   <\/script>
 </body>
 </html>`;
 
-    const win = window.open("", "_blank", "width=1180,height=760");
+    const win = window.open("", "_blank", "width=1200,height=780");
     if (!win) {
       window.UI.toast("Pop-up diblokir browser. Izinkan pop-up untuk mencetak PDF.", "warning");
       return;
@@ -199,16 +300,97 @@ window.PdfPrint = {
     win.document.close();
   },
 
-  printChartCanvas(canvasId, title, subtitle, summaryTableHtml = "") {
+  // Render snapshot grafik dengan warna teks hitam & latar putih agar keterangan warna 100% terlihat di PDF
+  exportChartImageForPrint(canvasId, chartInstance) {
     const canvas = document.getElementById(canvasId);
-    if (!canvas) {
+    if (!canvas) return { imgData: "", legendHtml: "" };
+
+    let legendHtml = "";
+    if (chartInstance && chartInstance.data && Array.isArray(chartInstance.data.datasets)) {
+      legendHtml = `<div class="chart-legend-print">` +
+        chartInstance.data.datasets.map((ds) => {
+          const color = Array.isArray(ds.backgroundColor) ? ds.backgroundColor[0] : (ds.backgroundColor || "#333");
+          return `<span class="legend-item"><span class="legend-swatch" style="background:${color};"></span><span>${window.Utils.esc(ds.label || "")}</span></span>`;
+        }).join("") + `</div>`;
+    }
+
+    // Jika tersedia instance Chart.js, buat salinan sementara dengan teks hitam di latar putih
+    if (chartInstance && typeof Chart !== "undefined") {
+      try {
+        const tempCanvas = document.createElement("canvas");
+        tempCanvas.width = canvas.width || 900;
+        tempCanvas.height = canvas.height || 420;
+        const ctx = tempCanvas.getContext("2d");
+
+        const printPlugin = {
+          id: "whiteBgForPrint",
+          beforeDraw(chart) {
+            const c = chart.ctx;
+            c.save();
+            c.fillStyle = "#ffffff";
+            c.fillRect(0, 0, chart.width, chart.height);
+            c.restore();
+          }
+        };
+
+        const printConfig = {
+          type: chartInstance.config.type,
+          data: JSON.parse(JSON.stringify(chartInstance.config.data)),
+          options: {
+            responsive: false,
+            animation: false,
+            devicePixelRatio: 2,
+            plugins: {
+              legend: {
+                display: true,
+                position: "top",
+                labels: {
+                  color: "#111827",
+                  font: { family: "Arial, sans-serif", size: 13, weight: "bold" },
+                  boxWidth: 18,
+                  padding: 16
+                }
+              }
+            },
+            scales: {
+              x: {
+                stacked: !!(chartInstance.config.options?.scales?.x?.stacked),
+                ticks: { color: "#111827", font: { family: "Arial, sans-serif", size: 11, weight: "bold" } },
+                grid: { color: "rgba(0,0,0,0.08)" }
+              },
+              y: {
+                stacked: !!(chartInstance.config.options?.scales?.y?.stacked),
+                beginAtZero: true,
+                ticks: { color: "#111827", precision: 0, font: { family: "Arial, sans-serif", size: 11, weight: "bold" } },
+                grid: { color: "rgba(0,0,0,0.12)" }
+              }
+            }
+          },
+          plugins: [printPlugin]
+        };
+
+        const tempChart = new Chart(ctx, printConfig);
+        const imgData = tempCanvas.toDataURL("image/png", 1.0);
+        tempChart.destroy();
+        return { imgData, legendHtml };
+      } catch (e) {
+        console.warn("Fallback ke snapshot canvas standar:", e);
+      }
+    }
+
+    return { imgData: canvas.toDataURL("image/png", 1.0), legendHtml };
+  },
+
+  printChartCanvas(canvasId, title, subtitle, summaryTableHtml = "", chartInstance = null) {
+    const { imgData, legendHtml } = this.exportChartImageForPrint(canvasId, chartInstance);
+    if (!imgData) {
       window.UI.toast("Grafik belum tersedia untuk dicetak.", "warning");
       return;
     }
-    const imgData = canvas.toDataURL("image/png", 1.0);
     const body = `
       <div class="chart-print-box">
         <img src="${imgData}" alt="${window.Utils.esc(title)}">
+        ${legendHtml}
       </div>
       ${summaryTableHtml}
     `;
