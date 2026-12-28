@@ -106,6 +106,12 @@ window.ViewsIdentity = {
             <button class="btn-primary" onclick="window.ViewsIdentity.openGuruModal()">
               <i data-lucide="plus"></i><span>Tambah Guru</span>
             </button>
+            <button class="btn-secondary" onclick="window.ImportBulk.openBulkModal('teachers')">
+              <i data-lucide="list-plus"></i><span>Tambah Massal</span>
+            </button>
+            <button class="btn-success" onclick="window.ImportBulk.openImportModal('teachers')">
+              <i data-lucide="file-spreadsheet"></i><span>Import Excel</span>
+            </button>
             <button class="btn-pdf" onclick="window.ViewsIdentity.printGuruPDF()">
               <i data-lucide="printer"></i><span>Cetak PDF</span>
             </button>
@@ -269,6 +275,12 @@ window.ViewsIdentity = {
           <div class="btn-group">
             <button class="btn-primary" onclick="window.ViewsIdentity.openTendikModal()">
               <i data-lucide="plus"></i><span>Tambah Tendik</span>
+            </button>
+            <button class="btn-secondary" onclick="window.ImportBulk.openBulkModal('staff')">
+              <i data-lucide="list-plus"></i><span>Tambah Massal</span>
+            </button>
+            <button class="btn-success" onclick="window.ImportBulk.openImportModal('staff')">
+              <i data-lucide="file-spreadsheet"></i><span>Import Excel</span>
             </button>
             <button class="btn-pdf" onclick="window.ViewsIdentity.printTendikPDF()">
               <i data-lucide="printer"></i><span>Cetak PDF</span>
@@ -437,6 +449,12 @@ window.ViewsIdentity = {
           <div class="btn-group">
             <button class="btn-primary" onclick="window.ViewsIdentity.openSiswaModal()">
               <i data-lucide="plus"></i><span>Tambah Siswa</span>
+            </button>
+            <button class="btn-secondary" onclick="window.ImportBulk.openBulkModal('students')">
+              <i data-lucide="list-plus"></i><span>Tambah Massal</span>
+            </button>
+            <button class="btn-success" onclick="window.ImportBulk.openImportModal('students')">
+              <i data-lucide="file-spreadsheet"></i><span>Import Excel</span>
             </button>
             <button class="btn-pdf" onclick="window.ViewsIdentity.printSiswaPDF()">
               <i data-lucide="printer"></i><span>Cetak PDF</span>
