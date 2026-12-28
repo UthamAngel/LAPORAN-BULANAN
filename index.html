@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laporan Bulanan Sekolah — SMP Negeri 07 Waesama</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+
+  <!-- CDN Libraries (Tanpa Python / Tanpa Build Step) -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- Firebase v10 Compat SDK (Real-Time Firestore & Auth) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics-compat.js"></script>
+</head>
+<body>
+  <div class="bg-overlay"></div>
+
+  <div class="app-shell">
+    <!-- Header Utama -->
+    <header class="top-header">
+      <div class="brand-block">
+        <div class="brand-logo"><i data-lucide="graduation-cap"></i></div>
+        <div>
+          <h1 class="brand-title">SMP NEGERI 07 WAESAMA</h1>
+          <p class="brand-sub">Laporan Bulanan Sekolah Otomatis • Kabupaten Buru Selatan</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div id="modeStatusBadge" class="status-chip"><span class="dot readonly"></span> Mode Tamu (Baca Saja)</div>
+
+        <div class="period-bar" title="Pilih Bulan dan Tahun Laporan">
+          <select id="monthSelect" aria-label="Pilih Bulan"></select>
+          <select id="yearSelect" aria-label="Pilih Tahun"></select>
+          <button class="btn-add-year" onclick="window.UI.promptAddYear()" title="Tambah Tahun Laporan">
+            <i data-lucide="plus"></i>
+          </button>
+        </div>
+
+        <button id="adminAuthBtn" class="auth-btn" onclick="window.UI.openLoginModal()">
+          <i data-lucide="lock"></i><span>Login Admin</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Floating Pill Navigation (6 Tombol Fitur + 1 Tombol Hamburger) -->
+    <div class="nav-anchor">
+      <nav id="pillNavBar" class="pill-nav" aria-label="Navigasi Fitur Utama"></nav>
+      <div id="moreDrawer" class="more-drawer" aria-label="Fitur Lainnya"></div>
+    </div>
+
+    <!-- Bar Status Sinkronisasi -->
+    <div class="sync-strip">
+      <span>Dinas Pendidikan Kab. Buru Selatan • Jl. Pattimura – Lena</span>
+      <span id="syncStatus">Memuat...</span>
+    </div>
+
+    <!-- Konten Utama -->
+    <main id="mainView"></main>
+  </div>
+
+  <!-- Modal Global -->
+  <div id="modalOverlay" class="modal-overlay" role="dialog" aria-modal="true">
+    <div id="modalBox" class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalTitle">Judul</h3>
+        <button class="icon-btn" onclick="window.UI.closeModal()" aria-label="Tutup">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Seluruh Modul Aplikasi Sebaris (Tanpa Subfolder) -->
+  <script src="firebase-config.js"></script>
+  <script src="admin.js"></script>
+  <script src="data-store.js"></script>
+  <script src="pdf-print.js"></script>
+  <script src="excel-export.js"></script>
+  <script src="views-charts.js"></script>
+  <script src="views-general.js"></script>
+  <script src="views-identity.js"></script>
+  <script src="views-recap.js"></script>
+  <script src="views-facilities.js"></script>
+  <script src="views-mutations.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
