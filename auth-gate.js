@@ -1,6 +1,5 @@
 // ============================================================================
-// TAHAP 1 & TAHAP 2: LOADING SCREEN, HALAMAN PILIHAN MASUK, & LOGIN ADMIN
-// Mengunci tampilan data sekolah sampai pengguna berhasil autentikasi.
+// TAHAP 1, 2, & 3: LOADING SCREEN, PILIHAN MASUK, LOGIN ADMIN, & LOGIN PELIHAT
 // ============================================================================
 
 window.AuthGate = {
@@ -29,7 +28,7 @@ window.AuthGate = {
   tryReveal() {
     if (!this.loadingDone || !this.authResolved) return;
     this.hideLoading();
-    if (this.pendingUser && this.pendingRole === "admin") {
+    if (this.pendingUser && (this.pendingRole === "admin" || this.pendingRole === "pelihat")) {
       this.hideEntryGate();
       this.showAppShell();
       if (window.UI) window.UI.renderActiveView(false);
@@ -88,13 +87,13 @@ window.AuthGate = {
       this.openAdminLoginForm();
       return;
     }
+    if (mode === "pelihat") {
+      this.openPelihatLoginForm();
+      return;
+    }
 
     if (infoBox) {
-      const labels = {
-        pelihat: "Mode dipilih: <strong>Login Pelihat</strong>. Form login username &amp; password akan diaktifkan pada <strong>Tahap 3</strong>.",
-        tamu: "Mode dipilih: <strong>Lihat Tanpa Akun</strong>. Firebase Anonymous Authentication akan diaktifkan pada <strong>Tahap 4</strong>."
-      };
-      infoBox.innerHTML = labels[mode] || "";
+      infoBox.innerHTML = "Mode dipilih: <strong>Lihat Tanpa Akun</strong>. Firebase Anonymous Authentication akan diaktifkan pada <strong>Tahap 4</strong>.";
       infoBox.style.display = "block";
     }
   },
@@ -142,6 +141,54 @@ window.AuthGate = {
         errBox.textContent = err.message;
         btn.disabled = false;
         btn.innerHTML = `<i data-lucide="log-in"></i><span>Masuk sebagai Admin</span>`;
+        if (window.lucide) window.lucide.createIcons();
+      }
+    });
+  },
+
+  openPelihatLoginForm() {
+    const html = `
+      <form id="gatePelihatLoginForm" class="auth-form" autocomplete="off">
+        <p class="card-sub mb-12">Masuk menggunakan <strong>username</strong> dan <strong>password</strong> yang diberikan oleh Admin sekolah.</p>
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" name="username" required autocomplete="off" placeholder="Contoh: guru01">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" name="password" required autocomplete="new-password" placeholder="Masukkan password">
+        </div>
+        <div id="gatePelihatError" class="auth-error"></div>
+        <div class="auth-actions">
+          <button type="submit" id="gatePelihatSubmitBtn" class="btn-primary full-width">
+            <i data-lucide="user-check"></i><span>Masuk sebagai Pelihat</span>
+          </button>
+        </div>
+      </form>
+    `;
+    window.UI.openModal("Login Pelihat", html);
+
+    const form = document.getElementById("gatePelihatLoginForm");
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("gatePelihatError");
+      const btn = document.getElementById("gatePelihatSubmitBtn");
+      errBox.textContent = "";
+      btn.disabled = true;
+      btn.innerHTML = `<span>Memverifikasi...</span>`;
+
+      const fd = new FormData(form);
+      try {
+        await window.AdminAuth.loginPelihat(fd.get("username"), fd.get("password"));
+        window.UI.closeModal();
+        this.hideEntryGate();
+        this.showAppShell();
+        window.UI.toast("Berhasil login sebagai Pelihat (Baca Saja).", "success");
+        window.UI.renderActiveView(true);
+      } catch (err) {
+        errBox.textContent = err.message;
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="user-check"></i><span>Masuk sebagai Pelihat</span>`;
         if (window.lucide) window.lucide.createIcons();
       }
     });

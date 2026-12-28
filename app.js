@@ -52,6 +52,21 @@ window.UI = {
   },
 
   openLoginModal() {
+    if (window.AdminState.isPelihat) {
+      this.openModal(
+        "Akun Pelihat Aktif",
+        `<div class="auth-status-card">
+          <div class="auth-avatar grad-3"><i data-lucide="user-check"></i></div>
+          <h4>${window.Utils.esc(window.AdminState.username || "Pelihat")}</h4>
+          <p class="card-sub">Mode Pelihat (Baca Saja): Anda dapat melihat data, Cetak PDF, dan Unduh Excel, namun tidak dapat mengubah data.</p>
+          <div class="form-actions" style="justify-content:center;margin-top:16px;">
+            <button class="btn-secondary" onclick="window.UI.closeModal()">Tutup</button>
+            <button class="btn-danger" onclick="window.UI.doLogout()"><i data-lucide="log-out"></i> Keluar (Logout)</button>
+          </div>
+        </div>`
+      );
+      return;
+    }
     if (window.AdminState.isAdmin) {
       this.openModal(
         "Akun Admin Aktif",
