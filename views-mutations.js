@@ -33,7 +33,7 @@ window.ViewsMutations = {
         <td class="text-center">${this.mutasiTab === "students" ? window.Utils.esc(m.kelasAwal || m.kelas || "-") : window.Utils.esc(m.status || "-")}</td>
         <td>${window.CONSTANTS.MONTHS[(m.mutasiMonth || 1) - 1]} ${m.mutasiYear || "-"}</td>
         <td>${window.Utils.esc(m.alasan || "Mutasi Keluar")}</td>
-        <td class="actions-cell">
+        <td class="actions-cell admin-only">
           <button class="btn-sm btn-primary" onclick="window.ViewsMutations.undoMutasi('${this.mutasiTab}','${m.mutasiId}')">
             <i data-lucide="rotate-ccw"></i><span>Batalkan Mutasi</span>
           </button>
@@ -70,7 +70,7 @@ window.ViewsMutations = {
               <tr>
                 <th>No</th><th>Nama Lengkap</th><th>${this.mutasiTab === "students" ? "NISN" : "NIP"}</th>
                 <th>${this.mutasiTab === "students" ? "Kelas Awal" : "Status"}</th>
-                <th>Bulan Mutasi</th><th>Keterangan</th><th>Aksi</th>
+                <th>Bulan Mutasi</th><th>Keterangan</th><th class="admin-only">Aksi</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -104,7 +104,7 @@ window.ViewsMutations = {
           <td class="text-center"><span class="badge">${window.Utils.esc(s.kelas)}</span></td>
           <td class="text-center">${window.Utils.nextClass(s.kelas)}</td>
           <td class="text-center">${window.Utils.esc(s.statusKenaikan || "Belum Diproses")}</td>
-          <td class="actions-cell">
+          <td class="actions-cell admin-only">
             <button class="btn-sm btn-success" onclick="window.ViewsMutations.promote('${s.id}','NAIK')">
               <i data-lucide="arrow-up-right"></i><span>Naik</span>
             </button>
@@ -123,12 +123,12 @@ window.ViewsMutations = {
               <p class="card-sub">Proses berlaku efektif Bulan Juli ${year} — siswa Naik otomatis pindah ke jenjang kelas berikutnya.</p>
             </div>
             <div class="btn-group">
-              ${targetClasses.map((c) => `<button class="btn-sm btn-primary" onclick="window.ViewsMutations.bulk('${c}','NAIK')">Naikkan Semua ${c}</button>`).join("")}
+              ${targetClasses.map((c) => `<button class="btn-sm btn-primary admin-only" onclick="window.ViewsMutations.bulk('${c}','NAIK')">Naikkan Semua ${c}</button>`).join("")}
             </div>
           </div>
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>No</th><th>Nama Siswa</th><th>Kelas Asal</th><th>Tujuan Kelas</th><th>Status</th><th>Aksi</th></tr></thead>
+              <thead><tr><th>No</th><th>Nama Siswa</th><th>Kelas Asal</th><th>Tujuan Kelas</th><th>Status</th><th class="admin-only">Aksi</th></tr></thead>
               <tbody>${rows}</tbody>
             </table>
           </div>
@@ -143,7 +143,7 @@ window.ViewsMutations = {
           <td><strong>${window.Utils.esc(s.nama)}</strong><div class="sub-cell">NISN: ${window.Utils.esc(s.nisn || "-")}</div></td>
           <td class="text-center"><span class="badge">${window.Utils.esc(s.kelas)}</span></td>
           <td class="text-center">${window.Utils.esc(s.statusKenaikan || "Belum Diproses")}</td>
-          <td class="actions-cell">
+          <td class="actions-cell admin-only">
             <button class="btn-sm btn-success" onclick="window.ViewsMutations.promote('${s.id}','LULUS')">
               <i data-lucide="award"></i><span>Lulus</span>
             </button>
@@ -162,13 +162,13 @@ window.ViewsMutations = {
               <p class="card-sub">Siswa yang Lulus pada Juli ${year} tersimpan di Daftar Siswa Lulus Tahun ${year}.</p>
             </div>
             <div class="btn-group">
-              <button class="btn-sm btn-primary" onclick="window.ViewsMutations.bulk('IX.A','LULUS')">Luluskan Semua IX.A</button>
-              <button class="btn-sm btn-primary" onclick="window.ViewsMutations.bulk('IX.B','LULUS')">Luluskan Semua IX.B</button>
+              <button class="btn-sm btn-primary admin-only" onclick="window.ViewsMutations.bulk('IX.A','LULUS')">Luluskan Semua IX.A</button>
+              <button class="btn-sm btn-primary admin-only" onclick="window.ViewsMutations.bulk('IX.B','LULUS')">Luluskan Semua IX.B</button>
             </div>
           </div>
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>No</th><th>Nama Siswa</th><th>Kelas</th><th>Status</th><th>Aksi</th></tr></thead>
+              <thead><tr><th>No</th><th>Nama Siswa</th><th>Kelas</th><th>Status</th><th class="admin-only">Aksi</th></tr></thead>
               <tbody>${rows}</tbody>
             </table>
           </div>

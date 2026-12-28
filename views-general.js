@@ -115,7 +115,7 @@ window.ViewsGeneral = {
               <div class="mini-icon grad-1"><i data-lucide="${sec.icon}"></i></div>
               <h3>${sec.title}</h3>
             </div>
-            <div class="btn-group">
+            <div class="btn-group admin-only">
               <button class="btn-sm btn-primary" onclick="window.ViewsGeneral.openEdit('${sec.key}')">
                 <i data-lucide="pencil"></i><span>Edit</span>
               </button>

@@ -25,7 +25,7 @@ window.ViewsFacilities = {
           <td class="text-center text-red">${b}</td>
           <td class="text-center text-amber">${r}</td>
           <td class="text-center text-green"><strong>${baik}</strong></td>
-          <td class="actions-cell">
+          <td class="actions-cell admin-only">
             <button class="icon-btn" title="Edit" onclick="window.ViewsFacilities.editSarpras('${item.key}')"><i data-lucide="pencil"></i></button>
             <button class="icon-btn danger" title="Reset ke 0" onclick="window.ViewsFacilities.resetSarpras('${item.key}')"><i data-lucide="trash-2"></i></button>
           </td>
@@ -49,7 +49,7 @@ window.ViewsFacilities = {
             <thead>
               <tr>
                 <th>No</th><th>Jenis Ruang / Bangunan</th><th>Jumlah Ruang</th>
-                <th>Rusak Berat</th><th>Rusak Ringan</th><th>Kondisi Baik</th><th>Aksi</th>
+                <th>Rusak Berat</th><th>Rusak Ringan</th><th>Kondisi Baik</th><th class="admin-only">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -60,7 +60,7 @@ window.ViewsFacilities = {
                 <td class="text-center">${tB}</td>
                 <td class="text-center">${tR}</td>
                 <td class="text-center">${tK}</td>
-                <td></td>
+                <td class="admin-only"></td>
               </tr>
             </tbody>
           </table>
@@ -155,7 +155,7 @@ window.ViewsFacilities = {
             <td class="text-center">${c7.jumlah} / <span class="text-red">${c7.rusak}</span> / <span class="text-green">${c7.baik}</span></td>
             <td class="text-center">${c8.jumlah} / <span class="text-red">${c8.rusak}</span> / <span class="text-green">${c8.baik}</span></td>
             <td class="text-center">${c9.jumlah} / <span class="text-red">${c9.rusak}</span> / <span class="text-green">${c9.baik}</span></td>
-            <td class="actions-cell">
+            <td class="actions-cell admin-only">
               <button class="icon-btn" title="Edit" onclick="window.ViewsFacilities.editBook('${b.key}')"><i data-lucide="pencil"></i></button>
               <button class="icon-btn danger" title="Reset ke 0" onclick="window.ViewsFacilities.resetBook('${b.key}')"><i data-lucide="trash-2"></i></button>
             </td>
@@ -168,7 +168,7 @@ window.ViewsFacilities = {
             <td class="text-center">${i + 1}</td>
             <td><strong>${b.label}</strong><div class="sub-cell">Tidak berdasarkan kelas</div></td>
             <td colspan="3" class="text-center">Jumlah: <strong>${cl.jumlah}</strong> &nbsp;|&nbsp; Rusak: <span class="text-red"><strong>${cl.rusak}</strong></span> &nbsp;|&nbsp; Baik: <span class="text-green"><strong>${cl.baik}</strong></span></td>
-            <td class="actions-cell">
+            <td class="actions-cell admin-only">
               <button class="icon-btn" title="Edit" onclick="window.ViewsFacilities.editBook('${b.key}')"><i data-lucide="pencil"></i></button>
               <button class="icon-btn danger" title="Reset ke 0" onclick="window.ViewsFacilities.resetBook('${b.key}')"><i data-lucide="trash-2"></i></button>
             </td>
@@ -196,7 +196,7 @@ window.ViewsFacilities = {
                 <th>Kelas VII (Jml / Rusak / Baik)</th>
                 <th>Kelas VIII (Jml / Rusak / Baik)</th>
                 <th>Kelas IX (Jml / Rusak / Baik)</th>
-                <th>Aksi</th>
+                <th class="admin-only">Aksi</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>

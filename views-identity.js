@@ -107,7 +107,7 @@ window.ViewsIdentity = {
         <td><span class="badge">${window.Utils.esc(t.status)}</span><div class="sub-cell">${window.Utils.esc(t.pangkat || "-")} / ${window.Utils.esc(t.golongan || "-")}</div></td>
         <td>${window.Utils.esc(t.jabatan || "-")}<div class="sub-cell">Sertifikasi: <strong>${window.Utils.esc(t.sertifikasi || "-")}</strong></div></td>
         <td>${window.Utils.esc(t.pendidikan || "-")} (${window.Utils.esc(t.tahunLulus || "-")})<div class="sub-cell">${window.Utils.esc(t.sekolahTerakhir || "-")}</div></td>
-        <td class="actions-cell">
+        <td class="actions-cell admin-only">
           <button class="icon-btn" title="Edit" onclick="window.ViewsIdentity.openGuruModal('${t.id}')"><i data-lucide="pencil"></i></button>
           <button class="icon-btn warn" title="Mutasi Keluar" onclick="window.ViewsIdentity.confirmMutasi('teachers','${t.id}','${window.Utils.esc(t.nama)}')"><i data-lucide="log-out"></i></button>
           <button class="icon-btn danger" title="Hapus" onclick="window.ViewsIdentity.deleteItem('teachers','${t.id}','${window.Utils.esc(t.nama)}')"><i data-lucide="trash-2"></i></button>
@@ -123,13 +123,13 @@ window.ViewsIdentity = {
             <p class="card-sub">Urutan otomatis: Kepala Sekolah → PNS → PPPK → Honor Sekolah • Menampilkan <strong>${list.length}</strong> dari <strong>${allGuru.length}</strong> Guru (Tanpa Batasan)</p>
           </div>
           <div class="btn-group">
-            <button class="btn-primary" onclick="window.ViewsIdentity.openGuruModal()">
+            <button class="admin-only btn-primary" onclick="window.ViewsIdentity.openGuruModal()">
               <i data-lucide="plus"></i><span>Tambah Guru</span>
             </button>
-            <button class="btn-secondary" onclick="window.ImportBulk.openBulkModal('teachers')">
+            <button class="admin-only btn-secondary" onclick="window.ImportBulk.openBulkModal('teachers')">
               <i data-lucide="list-plus"></i><span>Tambah Massal</span>
             </button>
-            <button class="btn-success" onclick="window.ImportBulk.openImportModal('teachers')">
+            <button class="admin-only btn-success" onclick="window.ImportBulk.openImportModal('teachers')">
               <i data-lucide="file-spreadsheet"></i><span>Import Excel</span>
             </button>
             <button class="btn-pdf" onclick="window.ViewsIdentity.printGuruPDF()">
@@ -148,7 +148,7 @@ window.ViewsIdentity = {
               <tr>
                 <th class="col-no">No</th><th>Nama Lengkap / Mapel</th><th>NIP / NUPTK</th><th>L/P</th>
                 <th>TTL</th><th>Status / Pangkat / Gol</th><th>Jabatan / Sertifikasi</th>
-                <th>Pendidikan Terakhir</th><th>Aksi</th>
+                <th>Pendidikan Terakhir</th><th class="admin-only">Aksi</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -283,7 +283,7 @@ window.ViewsIdentity = {
         <td><span class="badge">${window.Utils.esc(s.status)}</span><div class="sub-cell">${window.Utils.esc(s.pangkat || "-")} / ${window.Utils.esc(s.golongan || "-")}</div></td>
         <td>${window.Utils.esc(s.jabatan || "-")}</td>
         <td>${window.Utils.esc(s.pendidikan || "-")} (${window.Utils.esc(s.tahunLulus || "-")})<div class="sub-cell">${window.Utils.esc(s.sekolahTerakhir || "-")}</div></td>
-        <td class="actions-cell">
+        <td class="actions-cell admin-only">
           <button class="icon-btn" title="Edit" onclick="window.ViewsIdentity.openTendikModal('${s.id}')"><i data-lucide="pencil"></i></button>
           <button class="icon-btn warn" title="Mutasi Keluar" onclick="window.ViewsIdentity.confirmMutasi('staff','${s.id}','${window.Utils.esc(s.nama)}')"><i data-lucide="log-out"></i></button>
           <button class="icon-btn danger" title="Hapus" onclick="window.ViewsIdentity.deleteItem('staff','${s.id}','${window.Utils.esc(s.nama)}')"><i data-lucide="trash-2"></i></button>
@@ -299,13 +299,13 @@ window.ViewsIdentity = {
             <p class="card-sub">Urutan otomatis: PNS → PPPK → Honor Sekolah • Menampilkan <strong>${list.length}</strong> dari <strong>${allTendik.length}</strong> Tendik (Tanpa Batasan)</p>
           </div>
           <div class="btn-group">
-            <button class="btn-primary" onclick="window.ViewsIdentity.openTendikModal()">
+            <button class="admin-only btn-primary" onclick="window.ViewsIdentity.openTendikModal()">
               <i data-lucide="plus"></i><span>Tambah Tendik</span>
             </button>
-            <button class="btn-secondary" onclick="window.ImportBulk.openBulkModal('staff')">
+            <button class="admin-only btn-secondary" onclick="window.ImportBulk.openBulkModal('staff')">
               <i data-lucide="list-plus"></i><span>Tambah Massal</span>
             </button>
-            <button class="btn-success" onclick="window.ImportBulk.openImportModal('staff')">
+            <button class="admin-only btn-success" onclick="window.ImportBulk.openImportModal('staff')">
               <i data-lucide="file-spreadsheet"></i><span>Import Excel</span>
             </button>
             <button class="btn-pdf" onclick="window.ViewsIdentity.printTendikPDF()">
@@ -324,7 +324,7 @@ window.ViewsIdentity = {
               <tr>
                 <th class="col-no">No</th><th>Nama Lengkap</th><th>NIP / NUPTK</th><th>L/P</th>
                 <th>TTL</th><th>Status / Pangkat / Gol</th><th>Jabatan</th>
-                <th>Pendidikan Terakhir</th><th>Aksi</th>
+                <th>Pendidikan Terakhir</th><th class="admin-only">Aksi</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -463,7 +463,7 @@ window.ViewsIdentity = {
           <td>${window.Utils.esc(s.agama || "-")}</td>
           <td>Ayah: ${window.Utils.esc(s.ayah?.nama || "-")}<div class="sub-cell">${window.Utils.esc(s.ayah?.pekerjaan || "-")} • ${window.Utils.esc(s.ayah?.penghasilan || "-")}</div></td>
           <td>Ibu: ${window.Utils.esc(s.ibu?.nama || "-")}<div class="sub-cell">${window.Utils.esc(s.ibu?.pekerjaan || "-")}</div></td>
-          <td class="actions-cell">
+          <td class="actions-cell admin-only">
             <button class="icon-btn" title="Edit" onclick="window.ViewsIdentity.openSiswaModal('${s.id}')"><i data-lucide="pencil"></i></button>
             <button class="icon-btn warn" title="Mutasi Keluar" onclick="window.ViewsIdentity.confirmMutasi('students','${s.id}','${window.Utils.esc(s.nama)}')"><i data-lucide="log-out"></i></button>
             <button class="icon-btn danger" title="Hapus" onclick="window.ViewsIdentity.deleteItem('students','${s.id}','${window.Utils.esc(s.nama)}')"><i data-lucide="trash-2"></i></button>
@@ -480,13 +480,13 @@ window.ViewsIdentity = {
             <p class="card-sub">Urutan otomatis berdasarkan Abjad • Usia otomatis • Menampilkan <strong>${list.length}</strong> dari <strong>${allSiswa.length}</strong> Siswa (Tanpa Batasan)</p>
           </div>
           <div class="btn-group">
-            <button class="btn-primary" onclick="window.ViewsIdentity.openSiswaModal()">
+            <button class="admin-only btn-primary" onclick="window.ViewsIdentity.openSiswaModal()">
               <i data-lucide="plus"></i><span>Tambah Siswa</span>
             </button>
-            <button class="btn-secondary" onclick="window.ImportBulk.openBulkModal('students')">
+            <button class="admin-only btn-secondary" onclick="window.ImportBulk.openBulkModal('students')">
               <i data-lucide="list-plus"></i><span>Tambah Massal</span>
             </button>
-            <button class="btn-success" onclick="window.ImportBulk.openImportModal('students')">
+            <button class="admin-only btn-success" onclick="window.ImportBulk.openImportModal('students')">
               <i data-lucide="file-spreadsheet"></i><span>Import Excel</span>
             </button>
             <button class="btn-pdf" onclick="window.ViewsIdentity.printSiswaPDF()">
@@ -505,7 +505,7 @@ window.ViewsIdentity = {
             <thead>
               <tr>
                 <th>No</th><th>Nama Siswa</th><th>NIS / NISN</th><th>Kelas</th><th>L/P</th>
-                <th>TTL & Usia</th><th>Agama</th><th>Identitas Ayah</th><th>Identitas Ibu</th><th>Aksi</th>
+                <th>TTL & Usia</th><th>Agama</th><th>Identitas Ayah</th><th>Identitas Ibu</th><th class="admin-only">Aksi</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>

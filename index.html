@@ -51,7 +51,7 @@
         <button type="button" class="entry-btn entry-admin" onclick="window.AuthGate.selectOption('admin')">
           <span class="entry-btn-icon"><i data-lucide="lock"></i></span>
           <span class="entry-btn-text">
-            <strong>Login Admin</strong>
+            <strong>Login</strong>
             <small>Akses penuh pengelolaan data sekolah</small>
           </span>
         </button>
@@ -86,7 +86,7 @@
         <div class="period-bar" title="Pilih Bulan dan Tahun Laporan">
           <select id="monthSelect" aria-label="Pilih Bulan"></select>
           <select id="yearSelect" aria-label="Pilih Tahun"></select>
-          <button class="btn-add-year" onclick="window.UI.promptAddYear()" title="Tambah Tahun Laporan">
+          <button class="btn-add-year admin-only" onclick="window.UI.promptAddYear()" title="Tambah Tahun Laporan">
             <i data-lucide="plus"></i>
           </button>
         </div>

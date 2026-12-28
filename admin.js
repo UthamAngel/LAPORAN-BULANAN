@@ -166,6 +166,9 @@ window.AdminAuth = {
     const badge = document.getElementById("modeStatusBadge");
     if (!btn) return;
 
+    document.body.classList.toggle("role-admin", !!window.AdminState.isAdmin);
+    document.body.classList.toggle("role-pelihat", !!window.AdminState.isPelihat);
+
     if (window.AdminState.isAdmin) {
       btn.innerHTML = `<i data-lucide="shield-check"></i><span>Admin</span>`;
       btn.classList.add("is-admin");
