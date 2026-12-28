@@ -7,9 +7,28 @@
 window.ViewsIdentity = {
   subTab: "guru", // "guru" | "tendik" | "siswa"
   filterKelas: "ALL",
+  searchQuery: "",
+
+  setSearch(q) {
+    this.searchQuery = String(q || "").trim();
+    const content = document.getElementById("mainView");
+    if (content) this.render(content);
+    const inp = document.getElementById("identitySearchInput");
+    if (inp) {
+      inp.focus();
+      inp.setSelectionRange(inp.value.length, inp.value.length);
+    }
+  },
+
+  matchQuery(fields) {
+    if (!this.searchQuery) return true;
+    const q = this.searchQuery.toLowerCase();
+    return fields.some((v) => String(v || "").toLowerCase().includes(q));
+  },
 
   setSubTab(tab) {
     this.subTab = tab;
+    this.searchQuery = "";
     const content = document.getElementById("mainView");
     if (content) this.render(content);
   },
@@ -76,7 +95,8 @@ window.ViewsIdentity = {
 
   // ========================== GURU ==========================
   renderGuru(snap) {
-    const list = window.Utils.sortTeachers(snap.teachers || []);
+    const allGuru = window.Utils.sortTeachers(snap.teachers || []);
+    const list = allGuru.filter((t) => this.matchQuery([t.nama, t.nip, t.nuptk, t.mapel, t.status, t.jabatan]));
     const rows = list.length ? list.map((t, i) => `
       <tr>
         <td class="text-center">${i + 1}</td>
@@ -100,7 +120,7 @@ window.ViewsIdentity = {
         <div class="card-header">
           <div>
             <h3>Daftar Identitas Guru</h3>
-            <p class="card-sub">Urutan otomatis: Kepala Sekolah → PNS → PPPK → Honor Sekolah (${list.length} Guru)</p>
+            <p class="card-sub">Urutan otomatis: Kepala Sekolah → PNS → PPPK → Honor Sekolah • Menampilkan <strong>${list.length}</strong> dari <strong>${allGuru.length}</strong> Guru (Tanpa Batasan)</p>
           </div>
           <div class="btn-group">
             <button class="btn-primary" onclick="window.ViewsIdentity.openGuruModal()">
@@ -117,11 +137,16 @@ window.ViewsIdentity = {
             </button>
           </div>
         </div>
-        <div class="table-wrap">
-          <table class="data-table">
+        <div class="search-row">
+          <i data-lucide="search"></i>
+          <input id="identitySearchInput" type="text" value="${window.Utils.esc(this.searchQuery)}" placeholder="Cari nama, NIP, NUPTK, mata pelajaran, status..." oninput="window.ViewsIdentity.setSearch(this.value)">
+          ${this.searchQuery ? `<button class="btn-sm btn-secondary" onclick="window.ViewsIdentity.setSearch('')">Reset</button>` : ""}
+        </div>
+        <div class="table-wrap identity-table-wrap">
+          <table class="data-table identity-table">
             <thead>
               <tr>
-                <th>No</th><th>Nama Lengkap / Mapel</th><th>NIP / NUPTK</th><th>L/P</th>
+                <th class="col-no">No</th><th>Nama Lengkap / Mapel</th><th>NIP / NUPTK</th><th>L/P</th>
                 <th>TTL</th><th>Status / Pangkat / Gol</th><th>Jabatan / Sertifikasi</th>
                 <th>Pendidikan Terakhir</th><th>Aksi</th>
               </tr>
@@ -246,7 +271,8 @@ window.ViewsIdentity = {
 
   // ========================== TENAGA KEPENDIDIKAN ==========================
   renderTendik(snap) {
-    const list = window.Utils.sortStaff(snap.staff || []);
+    const allTendik = window.Utils.sortStaff(snap.staff || []);
+    const list = allTendik.filter((s) => this.matchQuery([s.nama, s.nip, s.nuptk, s.status, s.jabatan]));
     const rows = list.length ? list.map((s, i) => `
       <tr>
         <td class="text-center">${i + 1}</td>
@@ -270,7 +296,7 @@ window.ViewsIdentity = {
         <div class="card-header">
           <div>
             <h3>Daftar Identitas Tenaga Kependidikan</h3>
-            <p class="card-sub">Urutan otomatis: PNS → PPPK → Honor Sekolah (${list.length} Tendik)</p>
+            <p class="card-sub">Urutan otomatis: PNS → PPPK → Honor Sekolah • Menampilkan <strong>${list.length}</strong> dari <strong>${allTendik.length}</strong> Tendik (Tanpa Batasan)</p>
           </div>
           <div class="btn-group">
             <button class="btn-primary" onclick="window.ViewsIdentity.openTendikModal()">
@@ -287,11 +313,16 @@ window.ViewsIdentity = {
             </button>
           </div>
         </div>
-        <div class="table-wrap">
-          <table class="data-table">
+        <div class="search-row">
+          <i data-lucide="search"></i>
+          <input id="identitySearchInput" type="text" value="${window.Utils.esc(this.searchQuery)}" placeholder="Cari nama, NIP, NUPTK, jabatan, status..." oninput="window.ViewsIdentity.setSearch(this.value)">
+          ${this.searchQuery ? `<button class="btn-sm btn-secondary" onclick="window.ViewsIdentity.setSearch('')">Reset</button>` : ""}
+        </div>
+        <div class="table-wrap identity-table-wrap">
+          <table class="data-table identity-table">
             <thead>
               <tr>
-                <th>No</th><th>Nama Lengkap</th><th>NIP / NUPTK</th><th>L/P</th>
+                <th class="col-no">No</th><th>Nama Lengkap</th><th>NIP / NUPTK</th><th>L/P</th>
                 <th>TTL</th><th>Status / Pangkat / Gol</th><th>Jabatan</th>
                 <th>Pendidikan Terakhir</th><th>Aksi</th>
               </tr>
@@ -410,8 +441,10 @@ window.ViewsIdentity = {
 
   // ========================== SISWA ==========================
   renderSiswa(snap) {
-    let list = window.Utils.sortStudents(snap.students || []);
+    const allSiswa = window.Utils.sortStudents(snap.students || []);
+    let list = allSiswa;
     if (this.filterKelas !== "ALL") list = list.filter((s) => s.kelas === this.filterKelas);
+    list = list.filter((s) => this.matchQuery([s.nama, s.nis, s.nisn, s.kelas, s.sekolahAsal, s.ayah?.nama, s.ibu?.nama]));
 
     const filterBtns = ["ALL", ...window.CONSTANTS.CLASSES].map((c) => `
       <button class="pill-choice ${this.filterKelas === c ? "active" : ""}" onclick="window.ViewsIdentity.setFilterKelas('${c}')">${c === "ALL" ? "Semua Kelas" : c}</button>
@@ -444,7 +477,7 @@ window.ViewsIdentity = {
         <div class="card-header">
           <div>
             <h3>Daftar Identitas Siswa</h3>
-            <p class="card-sub">Urutan otomatis berdasarkan Abjad • Usia dihitung otomatis (${list.length} Siswa)</p>
+            <p class="card-sub">Urutan otomatis berdasarkan Abjad • Usia otomatis • Menampilkan <strong>${list.length}</strong> dari <strong>${allSiswa.length}</strong> Siswa (Tanpa Batasan)</p>
           </div>
           <div class="btn-group">
             <button class="btn-primary" onclick="window.ViewsIdentity.openSiswaModal()">
@@ -461,8 +494,13 @@ window.ViewsIdentity = {
             </button>
           </div>
         </div>
+        <div class="search-row">
+          <i data-lucide="search"></i>
+          <input id="identitySearchInput" type="text" value="${window.Utils.esc(this.searchQuery)}" placeholder="Cari nama siswa, NIS, NISN, kelas, nama orang tua..." oninput="window.ViewsIdentity.setSearch(this.value)">
+          ${this.searchQuery ? `<button class="btn-sm btn-secondary" onclick="window.ViewsIdentity.setSearch('')">Reset</button>` : ""}
+        </div>
         <div class="pill-choice-group filter-bar">${filterBtns}</div>
-        <div class="table-wrap">
+        <div class="table-wrap identity-table-wrap">
           <table class="data-table">
             <thead>
               <tr>

@@ -85,10 +85,22 @@ window.ImportBulk = {
     return String(s || "").toLowerCase().replace(/[^a-z0-9/ ]+/g, " ").replace(/\s+/g, " ").trim();
   },
 
+  // Hanya anggap NIP/NISN valid jika memiliki minimal 6 digit angka (agar "-", "0", dsb tidak dianggap sama!)
+  isRealId(v) {
+    const digits = String(v || "").replace(/\D/g, "");
+    return digits.length >= 6;
+  },
+
+  cleanId(v) {
+    return String(v || "").replace(/\D/g, "");
+  },
+
   normalizeGender(v) {
     const s = this.norm(v);
     if (!s) return "L";
-    if (s.startsWith("p") || s.includes("perempuan") || s.includes("wanita") || s === "f") return "P";
+    if (s === "p" || s === "pr" || s === "f" || s.startsWith("perem") || s.includes("wanita") || s.includes("cewek")) return "P";
+    if (s === "l" || s === "lk" || s === "m" || s.startsWith("laki") || s.includes("pria")) return "L";
+    if (s.startsWith("p")) return "P";
     return "L";
   },
 
@@ -315,7 +327,7 @@ window.ImportBulk = {
       <div class="form-group mt-12">
         <label>Mode Import Data</label>
         <select id="importModeSelect">
-          <option value="upsert">Perbarui jika NIP/NISN/Nama sama, tambahkan jika baru (Disarankan)</option>
+          <option value="upsert">Perbarui jika NIP/NISN valid atau Nama sama, tambahkan jika baru (Aman untuk NIP "-")</option>
           <option value="append">Selalu tambahkan sebagai data baru</option>
         </select>
       </div>
@@ -409,11 +421,12 @@ window.ImportBulk = {
 
   updatePreviewTable() {
     const prevArea = document.getElementById("importPreviewArea");
-    const sampleRows = this.state.rawRows.slice(0, 5).map((r) => this.rowToRecord(r)).filter((x) => x.nama);
-    const totalValid = this.state.rawRows.map((r) => this.rowToRecord(r)).filter((x) => x.nama).length;
+    const allValid = this.state.rawRows.map((r) => this.rowToRecord(r)).filter((x) => x.nama);
+    const totalValid = allValid.length;
+    const sampleRows = allValid.slice(0, 50);
 
     prevArea.innerHTML = `
-      <div class="form-section-title mt-12">Pratinjau Data (${totalValid} baris siap diimport)</div>
+      <div class="form-section-title mt-12">Pratinjau Data (${totalValid} baris siap diimport — seluruh data tanpa batasan akan masuk${totalValid > 50 ? ", pratinjau menampilkan 50 pertama" : ""})</div>
       <div class="table-wrap mt-8">
         <table class="data-table compact">
           <thead>
@@ -456,9 +469,12 @@ window.ImportBulk = {
       records.forEach((rec) => {
         if (mode === "upsert") {
           const idx = s[type].findIndex((ex) => {
-            if (type === "students" && rec.nisn && ex.nisn && ex.nisn === rec.nisn) return true;
-            if (type !== "students" && rec.nip && ex.nip && ex.nip === rec.nip) return true;
-            return this.norm(ex.nama) === this.norm(rec.nama);
+            if (type === "students") {
+              if (this.isRealId(rec.nisn) && this.isRealId(ex.nisn) && this.cleanId(ex.nisn) === this.cleanId(rec.nisn)) return true;
+            } else {
+              if (this.isRealId(rec.nip) && this.isRealId(ex.nip) && this.cleanId(ex.nip) === this.cleanId(rec.nip)) return true;
+            }
+            return this.norm(ex.nama) !== "" && this.norm(ex.nama) === this.norm(rec.nama);
           });
           if (idx >= 0) {
             rec.id = s[type][idx].id;

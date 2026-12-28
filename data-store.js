@@ -130,8 +130,10 @@ function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
 
+window.__lbsSeq = window.__lbsSeq || 0;
 function genId(prefix = "id") {
-  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  window.__lbsSeq += 1;
+  return `${prefix}_${Date.now()}_${window.__lbsSeq}_${Math.random().toString(36).slice(2, 6)}`;
 }
 
 window.Utils = {

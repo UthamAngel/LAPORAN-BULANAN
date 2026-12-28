@@ -775,3 +775,56 @@ body {
 .bulk-inp option { color: #0f172a; background: #fff; }
 .mt-8 { margin-top: 8px; }
 .mt-12 { margin-top: 12px; }
+
+/* Perbaikan tampilan tabel identitas tanpa batasan & pencarian */
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 7px 12px;
+  margin-bottom: 12px;
+}
+.search-row svg { width: 16px; height: 16px; color: var(--text-muted); flex-shrink: 0; }
+.search-row input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.84rem;
+  outline: none;
+}
+.search-row input::placeholder { color: #94a3b8; }
+
+.identity-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.identity-table {
+  min-width: 980px;
+}
+.identity-table thead th {
+  background: rgba(15, 23, 42, 0.92);
+  border-bottom: 2px solid rgba(255, 44, 223, 0.45);
+  padding: 11px 10px;
+  font-size: 0.79rem;
+  letter-spacing: 0.2px;
+}
+.identity-table tbody td {
+  padding: 10px 10px;
+  line-height: 1.38;
+  vertical-align: middle;
+}
+.identity-table tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.025);
+}
+.identity-table tbody tr:hover {
+  background: rgba(255, 44, 223, 0.1);
+}
+.col-no { width: 46px; text-align: center !important; }
