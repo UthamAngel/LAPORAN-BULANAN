@@ -74,7 +74,7 @@ window.UI = {
         <p class="card-sub mb-12">Masukkan email admin yang dikonfigurasi pada <code>admin.js</code> untuk membuka akses edit.</p>
         <div class="form-group">
           <label>Email Admin</label>
-          <input type="email" name="email" required autocomplete="off" placeholder="Masukkan email admin">
+          <input type="email" name="email" required value="${window.Utils.esc(window.ADMIN_CONFIG.adminEmail)}" placeholder="email@gmail.com">
         </div>
         <div class="form-group">
           <label>Kata Sandi</label>
