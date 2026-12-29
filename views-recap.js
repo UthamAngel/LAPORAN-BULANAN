@@ -29,26 +29,34 @@ window.ViewsRecap = {
     });
   },
 
-  countRowsByClass(list, getter, categories) {
-    const classes = window.CONSTANTS.CLASSES || [];
+  countRowsByGroup(list, getter, categories, groupGetter, groups) {
     return categories.map((cat) => {
       const m = list.filter((x) => this.matchesCategory(getter(x), cat, categories));
-      const byClass = {};
+      const byGroup = {};
       let l = 0;
       let p = 0;
-      classes.forEach((cls) => {
-        const cm = m.filter((x) => x.kelas === cls);
-        const cl = cm.filter((x) => x.jk === "L").length;
-        const cp = cm.filter((x) => x.jk === "P").length;
-        byClass[cls] = { l: cl, p: cp };
-        l += cl;
-        p += cp;
+      groups.forEach((grp) => {
+        const gm = m.filter((x) => groupGetter(x) === grp);
+        const gl = gm.filter((x) => x.jk === "L").length;
+        const gp = gm.filter((x) => x.jk === "P").length;
+        byGroup[grp] = { l: gl, p: gp };
+        l += gl;
+        p += gp;
       });
-      return { label: cat, byClass, l, p, total: l + p };
+      return { label: cat, byGroup, l, p, total: l + p };
     });
   },
 
+  countRowsByClass(list, getter, categories) {
+    return this.countRowsByGroup(list, getter, categories, (x) => x.kelas, window.CONSTANTS.CLASSES || []);
+  },
+
+  countRowsByStatus(list, getter, categories) {
+    return this.countRowsByGroup(list, getter, categories, (x) => x.status, window.CONSTANTS.STATUS_GTK || []);
+  },
+
   countAgesGTK(list) {
+    const statuses = window.CONSTANTS.STATUS_GTK || [];
     const brackets = [
       { label: "< 25 Tahun", fn: (a) => a < 25 },
       { label: "25 - 30 Tahun", fn: (a) => a >= 25 && a <= 30 },
@@ -64,9 +72,18 @@ window.ViewsRecap = {
         const age = window.Utils.calcAge(x.tglLahir, window.DataStore.currentYear, window.DataStore.currentMonth);
         return age !== "" && b.fn(age);
       });
-      const l = m.filter((x) => x.jk === "L").length;
-      const p = m.filter((x) => x.jk === "P").length;
-      return { label: b.label, l, p, total: l + p };
+      const byGroup = {};
+      let l = 0;
+      let p = 0;
+      statuses.forEach((st) => {
+        const sm = m.filter((x) => x.status === st);
+        const sl = sm.filter((x) => x.jk === "L").length;
+        const sp = sm.filter((x) => x.jk === "P").length;
+        byGroup[st] = { l: sl, p: sp };
+        l += sl;
+        p += sp;
+      });
+      return { label: b.label, byGroup, l, p, total: l + p };
     });
   },
 
@@ -75,18 +92,18 @@ window.ViewsRecap = {
     const ages = [10, 11, 12, 13, 14, 15, 16, 17, 18];
     return ages.map((ag) => {
       const m = list.filter((x) => window.Utils.calcAge(x.tglLahir, window.DataStore.currentYear, window.DataStore.currentMonth) === ag);
-      const byClass = {};
+      const byGroup = {};
       let l = 0;
       let p = 0;
       classes.forEach((cls) => {
         const cm = m.filter((x) => x.kelas === cls);
         const cl = cm.filter((x) => x.jk === "L").length;
         const cp = cm.filter((x) => x.jk === "P").length;
-        byClass[cls] = { l: cl, p: cp };
+        byGroup[cls] = { l: cl, p: cp };
         l += cl;
         p += cp;
       });
-      return { label: `${ag} Tahun`, byClass, l, p, total: l + p };
+      return { label: `${ag} Tahun`, byGroup, l, p, total: l + p };
     });
   },
 
@@ -123,37 +140,36 @@ window.ViewsRecap = {
       </div>`;
   },
 
-  buildClassMatrixCard(title, rows, printMode = false) {
-    const classes = window.CONSTANTS.CLASSES || [];
+  buildGroupMatrixCard(title, rows, groups, printMode = false) {
     const colTotals = {};
-    classes.forEach((cls) => { colTotals[cls] = { l: 0, p: 0 }; });
+    groups.forEach((grp) => { colTotals[grp] = { l: 0, p: 0 }; });
     let tL = 0, tP = 0;
 
     const headRow1 = `<th rowspan="2" style="vertical-align:middle;">Kategori</th>`
-      + classes.map((cls) => `<th colspan="2" class="text-center">${window.Utils.esc(cls)}</th>`).join("")
+      + groups.map((grp) => `<th colspan="2" class="text-center">${window.Utils.esc(grp)}</th>`).join("")
       + `<th colspan="3" class="text-center">Jumlah</th>`;
-    const headRow2 = classes.map(() => `<th class="text-center">L</th><th class="text-center">P</th>`).join("")
+    const headRow2 = groups.map(() => `<th class="text-center">L</th><th class="text-center">P</th>`).join("")
       + `<th class="text-center">L</th><th class="text-center">P</th><th class="text-center">Total</th>`;
 
     const body = rows.map((r) => {
       tL += r.l;
       tP += r.p;
-      const clsCells = classes.map((cls) => {
-        const c = (r.byClass && r.byClass[cls]) ? r.byClass[cls] : { l: 0, p: 0 };
-        colTotals[cls].l += c.l;
-        colTotals[cls].p += c.p;
-        return `<td class="text-center">${c.l}</td><td class="text-center">${c.p}</td>`;
+      const grpCells = groups.map((grp) => {
+        const g = (r.byGroup && r.byGroup[grp]) ? r.byGroup[grp] : { l: 0, p: 0 };
+        colTotals[grp].l += g.l;
+        colTotals[grp].p += g.p;
+        return `<td class="text-center">${g.l}</td><td class="text-center">${g.p}</td>`;
       }).join("");
       return `<tr>
         <td>${window.Utils.esc(r.label)}</td>
-        ${clsCells}
+        ${grpCells}
         <td class="text-center">${r.l}</td>
         <td class="text-center">${r.p}</td>
         <td class="text-center"><strong>${r.total}</strong></td>
       </tr>`;
     }).join("") + `<tr class="total-row">
       <td>Jumlah Total</td>
-      ${classes.map((cls) => `<td class="text-center">${colTotals[cls].l}</td><td class="text-center">${colTotals[cls].p}</td>`).join("")}
+      ${groups.map((grp) => `<td class="text-center">${colTotals[grp].l}</td><td class="text-center">${colTotals[grp].p}</td>`).join("")}
       <td class="text-center">${tL}</td>
       <td class="text-center">${tP}</td>
       <td class="text-center">${tL + tP}</td>
@@ -178,6 +194,8 @@ window.ViewsRecap = {
   render(container) {
     const snap = window.DataStore.getCurrent();
     const period = `${window.CONSTANTS.MONTHS[window.DataStore.currentMonth - 1]} ${window.DataStore.currentYear}`;
+    const statuses = window.CONSTANTS.STATUS_GTK || [];
+    const classes = window.CONSTANTS.CLASSES || [];
     let gridHtml = "";
     let titleLabel = "";
 
@@ -185,32 +203,32 @@ window.ViewsRecap = {
       titleLabel = "Rekap Otomatis Keadaan Guru";
       const list = snap.teachers || [];
       gridHtml = [
-        this.buildTableCard("Berdasarkan Status Guru", this.countRows(list, (x) => x.status, window.CONSTANTS.STATUS_GTK)),
-        this.buildTableCard("Berdasarkan Agama Guru", this.countRows(list, (x) => x.agama, window.CONSTANTS.RELIGIONS)),
-        this.buildTableCard("Berdasarkan Pendidikan Guru", this.countRows(list, (x) => x.pendidikan, window.CONSTANTS.EDU_GTK)),
-        this.buildTableCard("Berdasarkan Golongan Ruang", this.countRows(list, (x) => x.golongan, window.CONSTANTS.GOLONGAN)),
-        this.buildTableCard("Berdasarkan Usia (Otomatis dari Tgl Lahir)", this.countAgesGTK(list))
+        this.buildTableCard("Berdasarkan Status Guru", this.countRows(list, (x) => x.status, statuses)),
+        this.buildGroupMatrixCard("Berdasarkan Agama Guru (Per Status)", this.countRowsByStatus(list, (x) => x.agama, window.CONSTANTS.RELIGIONS), statuses),
+        this.buildGroupMatrixCard("Berdasarkan Pendidikan Guru (Per Status)", this.countRowsByStatus(list, (x) => x.pendidikan, window.CONSTANTS.EDU_GTK), statuses),
+        this.buildGroupMatrixCard("Berdasarkan Golongan Ruang (Per Status)", this.countRowsByStatus(list, (x) => x.golongan, window.CONSTANTS.GOLONGAN), statuses),
+        this.buildGroupMatrixCard("Berdasarkan Usia Guru (Per Status - Otomatis)", this.countAgesGTK(list), statuses)
       ].join("");
     } else if (this.subTab === "tendik") {
       titleLabel = "Rekap Otomatis Keadaan Tenaga Kependidikan";
       const list = snap.staff || [];
       gridHtml = [
-        this.buildTableCard("Berdasarkan Status Tendik", this.countRows(list, (x) => x.status, window.CONSTANTS.STATUS_GTK)),
-        this.buildTableCard("Berdasarkan Agama Tendik", this.countRows(list, (x) => x.agama, window.CONSTANTS.RELIGIONS)),
-        this.buildTableCard("Berdasarkan Pendidikan Tendik", this.countRows(list, (x) => x.pendidikan, window.CONSTANTS.EDU_GTK)),
-        this.buildTableCard("Berdasarkan Golongan Ruang", this.countRows(list, (x) => x.golongan, window.CONSTANTS.GOLONGAN)),
-        this.buildTableCard("Berdasarkan Usia (Otomatis dari Tgl Lahir)", this.countAgesGTK(list))
+        this.buildTableCard("Berdasarkan Status Tendik", this.countRows(list, (x) => x.status, statuses)),
+        this.buildGroupMatrixCard("Berdasarkan Agama Tendik (Per Status)", this.countRowsByStatus(list, (x) => x.agama, window.CONSTANTS.RELIGIONS), statuses),
+        this.buildGroupMatrixCard("Berdasarkan Pendidikan Tendik (Per Status)", this.countRowsByStatus(list, (x) => x.pendidikan, window.CONSTANTS.EDU_GTK), statuses),
+        this.buildGroupMatrixCard("Berdasarkan Golongan Ruang (Per Status)", this.countRowsByStatus(list, (x) => x.golongan, window.CONSTANTS.GOLONGAN), statuses),
+        this.buildGroupMatrixCard("Berdasarkan Usia Tendik (Per Status - Otomatis)", this.countAgesGTK(list), statuses)
       ].join("");
     } else {
       titleLabel = "Rekap Otomatis Keadaan Siswa";
       const list = snap.students || [];
       gridHtml = [
-        this.buildTableCard("Berdasarkan Kelas", this.countRows(list, (x) => x.kelas, window.CONSTANTS.CLASSES)),
-        this.buildClassMatrixCard("Berdasarkan Agama Siswa (Per Kelas)", this.countRowsByClass(list, (x) => x.agama, window.CONSTANTS.RELIGIONS)),
-        this.buildClassMatrixCard("Berdasarkan Pendidikan Ayah (Per Kelas)", this.countRowsByClass(list, (x) => x.ayah?.pendidikan || "", window.CONSTANTS.EDU_PARENT)),
-        this.buildClassMatrixCard("Berdasarkan Pekerjaan Ayah (Per Kelas)", this.countRowsByClass(list, (x) => x.ayah?.pekerjaan || "", window.CONSTANTS.JOB_PARENT)),
-        this.buildClassMatrixCard("Berdasarkan Penghasilan Ayah (Per Kelas)", this.countRowsByClass(list, (x) => x.ayah?.penghasilan || "", window.CONSTANTS.INCOME_PARENT)),
-        this.buildClassMatrixCard("Berdasarkan Usia Siswa (Per Kelas - Otomatis)", this.countAgesSiswa(list))
+        this.buildTableCard("Berdasarkan Kelas", this.countRows(list, (x) => x.kelas, classes)),
+        this.buildGroupMatrixCard("Berdasarkan Agama Siswa (Per Kelas)", this.countRowsByClass(list, (x) => x.agama, window.CONSTANTS.RELIGIONS), classes),
+        this.buildGroupMatrixCard("Berdasarkan Pendidikan Ayah (Per Kelas)", this.countRowsByClass(list, (x) => x.ayah?.pendidikan || "", window.CONSTANTS.EDU_PARENT), classes),
+        this.buildGroupMatrixCard("Berdasarkan Pekerjaan Ayah (Per Kelas)", this.countRowsByClass(list, (x) => x.ayah?.pekerjaan || "", window.CONSTANTS.JOB_PARENT), classes),
+        this.buildGroupMatrixCard("Berdasarkan Penghasilan Ayah (Per Kelas)", this.countRowsByClass(list, (x) => x.ayah?.penghasilan || "", window.CONSTANTS.INCOME_PARENT), classes),
+        this.buildGroupMatrixCard("Berdasarkan Usia Siswa (Per Kelas - Otomatis)", this.countAgesSiswa(list), classes)
       ].join("");
     }
 
@@ -245,35 +263,37 @@ window.ViewsRecap = {
   printPDF() {
     const snap = window.DataStore.getCurrent();
     const period = `${window.CONSTANTS.MONTHS[window.DataStore.currentMonth - 1]} ${window.DataStore.currentYear}`;
+    const statuses = window.CONSTANTS.STATUS_GTK || [];
+    const classes = window.CONSTANTS.CLASSES || [];
     if (this.subTab === "guru") {
       const list = snap.teachers || [];
       const body = [
-        this.buildTableCard("1. Rekap Jumlah Berdasarkan Status Guru", this.countRows(list, (x) => x.status, window.CONSTANTS.STATUS_GTK), true),
-        this.buildTableCard("2. Rekap Jumlah Berdasarkan Agama Guru", this.countRows(list, (x) => x.agama, window.CONSTANTS.RELIGIONS), true),
-        this.buildTableCard("3. Rekap Jumlah Berdasarkan Pendidikan Guru", this.countRows(list, (x) => x.pendidikan, window.CONSTANTS.EDU_GTK), true),
-        this.buildTableCard("4. Rekap Jumlah Berdasarkan Golongan Guru", this.countRows(list, (x) => x.golongan, window.CONSTANTS.GOLONGAN), true),
-        this.buildTableCard("5. Rekap Jumlah Berdasarkan Usia Guru", this.countAgesGTK(list), true)
+        this.buildTableCard("1. Rekap Jumlah Berdasarkan Status Guru", this.countRows(list, (x) => x.status, statuses), true),
+        this.buildGroupMatrixCard("2. Rekap Jumlah Berdasarkan Agama Guru (Per Status)", this.countRowsByStatus(list, (x) => x.agama, window.CONSTANTS.RELIGIONS), statuses, true),
+        this.buildGroupMatrixCard("3. Rekap Jumlah Berdasarkan Pendidikan Guru (Per Status)", this.countRowsByStatus(list, (x) => x.pendidikan, window.CONSTANTS.EDU_GTK), statuses, true),
+        this.buildGroupMatrixCard("4. Rekap Jumlah Berdasarkan Golongan Guru (Per Status)", this.countRowsByStatus(list, (x) => x.golongan, window.CONSTANTS.GOLONGAN), statuses, true),
+        this.buildGroupMatrixCard("5. Rekap Jumlah Berdasarkan Usia Guru (Per Status)", this.countAgesGTK(list), statuses, true)
       ].join("");
-      window.PdfPrint.openPrintWindow("REKAPITULASI KEADAAN GURU", `Periode: ${period} (Otomatis - Tidak Berdasarkan Nama)`, body);
+      window.PdfPrint.openPrintWindow("REKAPITULASI KEADAAN GURU", `Periode: ${period} (Otomatis - Per Status L/P)`, body);
     } else if (this.subTab === "tendik") {
       const list = snap.staff || [];
       const body = [
-        this.buildTableCard("1. Rekap Jumlah Berdasarkan Status Tenaga Kependidikan", this.countRows(list, (x) => x.status, window.CONSTANTS.STATUS_GTK), true),
-        this.buildTableCard("2. Rekap Jumlah Berdasarkan Agama Tenaga Kependidikan", this.countRows(list, (x) => x.agama, window.CONSTANTS.RELIGIONS), true),
-        this.buildTableCard("3. Rekap Jumlah Berdasarkan Pendidikan Tenaga Kependidikan", this.countRows(list, (x) => x.pendidikan, window.CONSTANTS.EDU_GTK), true),
-        this.buildTableCard("4. Rekap Jumlah Berdasarkan Golongan Tenaga Kependidikan", this.countRows(list, (x) => x.golongan, window.CONSTANTS.GOLONGAN), true),
-        this.buildTableCard("5. Rekap Jumlah Berdasarkan Usia Tenaga Kependidikan", this.countAgesGTK(list), true)
+        this.buildTableCard("1. Rekap Jumlah Berdasarkan Status Tenaga Kependidikan", this.countRows(list, (x) => x.status, statuses), true),
+        this.buildGroupMatrixCard("2. Rekap Jumlah Berdasarkan Agama Tenaga Kependidikan (Per Status)", this.countRowsByStatus(list, (x) => x.agama, window.CONSTANTS.RELIGIONS), statuses, true),
+        this.buildGroupMatrixCard("3. Rekap Jumlah Berdasarkan Pendidikan Tenaga Kependidikan (Per Status)", this.countRowsByStatus(list, (x) => x.pendidikan, window.CONSTANTS.EDU_GTK), statuses, true),
+        this.buildGroupMatrixCard("4. Rekap Jumlah Berdasarkan Golongan Tenaga Kependidikan (Per Status)", this.countRowsByStatus(list, (x) => x.golongan, window.CONSTANTS.GOLONGAN), statuses, true),
+        this.buildGroupMatrixCard("5. Rekap Jumlah Berdasarkan Usia Tenaga Kependidikan (Per Status)", this.countAgesGTK(list), statuses, true)
       ].join("");
-      window.PdfPrint.openPrintWindow("REKAPITULASI KEADAAN TENAGA KEPENDIDIKAN", `Periode: ${period} (Otomatis - Tidak Berdasarkan Nama)`, body);
+      window.PdfPrint.openPrintWindow("REKAPITULASI KEADAAN TENAGA KEPENDIDIKAN", `Periode: ${period} (Otomatis - Per Status L/P)`, body);
     } else {
       const list = snap.students || [];
       const body = [
-        this.buildTableCard("1. Rekap Jumlah Siswa Berdasarkan Kelas", this.countRows(list, (x) => x.kelas, window.CONSTANTS.CLASSES), true),
-        this.buildClassMatrixCard("2. Rekap Jumlah Siswa Berdasarkan Agama (Per Kelas)", this.countRowsByClass(list, (x) => x.agama, window.CONSTANTS.RELIGIONS), true),
-        this.buildClassMatrixCard("3. Rekap Jumlah Siswa Berdasarkan Pendidikan Ayah (Per Kelas)", this.countRowsByClass(list, (x) => x.ayah?.pendidikan || "", window.CONSTANTS.EDU_PARENT), true),
-        this.buildClassMatrixCard("4. Rekap Jumlah Siswa Berdasarkan Pekerjaan Ayah (Per Kelas)", this.countRowsByClass(list, (x) => x.ayah?.pekerjaan || "", window.CONSTANTS.JOB_PARENT), true),
-        this.buildClassMatrixCard("5. Rekap Jumlah Siswa Berdasarkan Penghasilan Ayah (Per Kelas)", this.countRowsByClass(list, (x) => x.ayah?.penghasilan || "", window.CONSTANTS.INCOME_PARENT), true),
-        this.buildClassMatrixCard("6. Rekap Jumlah Siswa Berdasarkan Usia (Per Kelas)", this.countAgesSiswa(list), true)
+        this.buildTableCard("1. Rekap Jumlah Siswa Berdasarkan Kelas", this.countRows(list, (x) => x.kelas, classes), true),
+        this.buildGroupMatrixCard("2. Rekap Jumlah Siswa Berdasarkan Agama (Per Kelas)", this.countRowsByClass(list, (x) => x.agama, window.CONSTANTS.RELIGIONS), classes, true),
+        this.buildGroupMatrixCard("3. Rekap Jumlah Siswa Berdasarkan Pendidikan Ayah (Per Kelas)", this.countRowsByClass(list, (x) => x.ayah?.pendidikan || "", window.CONSTANTS.EDU_PARENT), classes, true),
+        this.buildGroupMatrixCard("4. Rekap Jumlah Siswa Berdasarkan Pekerjaan Ayah (Per Kelas)", this.countRowsByClass(list, (x) => x.ayah?.pekerjaan || "", window.CONSTANTS.JOB_PARENT), classes, true),
+        this.buildGroupMatrixCard("5. Rekap Jumlah Siswa Berdasarkan Penghasilan Ayah (Per Kelas)", this.countRowsByClass(list, (x) => x.ayah?.penghasilan || "", window.CONSTANTS.INCOME_PARENT), classes, true),
+        this.buildGroupMatrixCard("6. Rekap Jumlah Siswa Berdasarkan Usia (Per Kelas)", this.countAgesSiswa(list), classes, true)
       ].join("");
       window.PdfPrint.openPrintWindow("REKAPITULASI KEADAAN SISWA", `Periode: ${period} (Otomatis - Per Kelas L/P)`, body);
     }
