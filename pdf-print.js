@@ -29,9 +29,16 @@ window.PdfPrint = {
     const kepsekNip = (g.kepalaSekolah?.nip || "____________________").trim();
     const bulanNama = window.CONSTANTS.MONTHS[window.DataStore.currentMonth - 1];
     const tahun = window.DataStore.currentYear;
-    const tanggalAuto = window.Utils.todayID();
     const nowObj = new Date();
-    const isoToday = `${nowObj.getFullYear()}-${String(nowObj.getMonth() + 1).padStart(2, "0")}-${String(nowObj.getDate()).padStart(2, "0")}`;
+    const defDay = nowObj.getDate();
+    const defMonth = nowObj.getMonth() + 1;
+    const defYear = window.DataStore.currentYear || nowObj.getFullYear();
+    const tanggalAuto = `${defDay} ${window.CONSTANTS.MONTHS[defMonth - 1]} ${defYear}`;
+    const dayOptions = ['<option value="">(Kosong)</option>'].concat(
+      Array.from({ length: 31 }, (_, i) => i + 1).map((d) => `<option value="${d}" ${d === defDay ? "selected" : ""}>${d}</option>`)
+    ).join("");
+    const monthOptions = window.CONSTANTS.MONTHS.map((mn, i) => `<option value="${i + 1}" ${(i + 1) === defMonth ? "selected" : ""}>${mn}</option>`).join("");
+    const yearOptions = Array.from({ length: 11 }, (_, i) => defYear - 5 + i).map((yr) => `<option value="${yr}" ${yr === defYear ? "selected" : ""}>${yr}</option>`).join("");
     const c = window.CONSTANTS.COVER;
     let logoUrl = "2.jpg";
     try { logoUrl = new URL("2.jpg", window.location.href).href; } catch (e) {}
@@ -272,8 +279,11 @@ window.PdfPrint = {
       <button type="button" id="btnPortrait" class="tb-btn" onclick="setOrientation('portrait')">A4 Portrait</button>
     </div>
     <div class="toolbar-group">
-      <span class="toolbar-label">Tgl TTD:</span>
-      <input type="date" id="sigDateInput" value="${isoToday}" onchange="updateSigDate(this.value)" style="padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.28);background:#1e293b;color:#f8fafc;font-size:12px;cursor:pointer;">
+      <span class="toolbar-label">Tanggal &amp; Bulan TTD:</span>
+      <select id="sigDay" onchange="applySigDate(true)" style="padding:5px 8px;border-radius:999px;border:1px solid rgba(255,255,255,0.28);background:#1e293b;color:#f8fafc;font-size:12px;cursor:pointer;">${dayOptions}</select>
+      <select id="sigMonth" onchange="applySigDate(true)" style="padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.28);background:#1e293b;color:#f8fafc;font-size:12px;cursor:pointer;">${monthOptions}</select>
+      <select id="sigYear" onchange="applySigDate(true)" style="padding:5px 8px;border-radius:999px;border:1px solid rgba(255,255,255,0.28);background:#1e293b;color:#f8fafc;font-size:12px;cursor:pointer;">${yearOptions}</select>
+      <button type="button" class="tb-btn" style="padding:5px 10px;font-size:11.5px;" onclick="resetSigToday()">Hari Ini</button>
     </div>
     <div class="toolbar-group">
       <button type="button" class="tb-btn print-main" onclick="window.print()">Cetak / Simpan PDF</button>
@@ -325,17 +335,47 @@ window.PdfPrint = {
       }
     }
     var ID_MONTHS = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
-    function updateSigDate(isoVal) {
-      var el = document.getElementById("sigDateText");
-      if (!el || !isoVal) return;
-      var parts = isoVal.split("-");
-      if (parts.length !== 3) return;
-      var y = parseInt(parts[0], 10);
-      var m = parseInt(parts[1], 10);
-      var d = parseInt(parts[2], 10);
-      if (!y || !m || !d || m < 1 || m > 12) return;
-      el.textContent = d + " " + ID_MONTHS[m - 1] + " " + y;
+    var SIG_KEY = "lbs_sig_date_v1";
+    function applySigDate(save) {
+      var dEl = document.getElementById("sigDay");
+      var mEl = document.getElementById("sigMonth");
+      var yEl = document.getElementById("sigYear");
+      var txt = document.getElementById("sigDateText");
+      if (!dEl || !mEl || !yEl || !txt) return;
+      var d = dEl.value;
+      var m = parseInt(mEl.value, 10) || 1;
+      var y = yEl.value;
+      txt.textContent = (d ? d + " " : "....... ") + ID_MONTHS[m - 1] + " " + y;
+      if (save) {
+        try { localStorage.setItem(SIG_KEY, JSON.stringify({ d: d, m: String(m), y: y })); } catch (e) {}
+      }
     }
+    function resetSigToday() {
+      var now = new Date();
+      var dEl = document.getElementById("sigDay");
+      var mEl = document.getElementById("sigMonth");
+      var yEl = document.getElementById("sigYear");
+      if (dEl) dEl.value = String(now.getDate());
+      if (mEl) mEl.value = String(now.getMonth() + 1);
+      if (yEl) yEl.value = String(now.getFullYear());
+      try { localStorage.removeItem(SIG_KEY); } catch (e) {}
+      applySigDate(false);
+    }
+    (function initSigDate() {
+      try {
+        var raw = localStorage.getItem(SIG_KEY);
+        if (raw) {
+          var saved = JSON.parse(raw);
+          var dEl = document.getElementById("sigDay");
+          var mEl = document.getElementById("sigMonth");
+          var yEl = document.getElementById("sigYear");
+          if (dEl && saved.d !== undefined) dEl.value = saved.d;
+          if (mEl && saved.m) mEl.value = saved.m;
+          if (yEl && saved.y) yEl.value = saved.y;
+          applySigDate(false);
+        }
+      } catch (e) {}
+    })();
   <\/script>
 </body>
 </html>`;
