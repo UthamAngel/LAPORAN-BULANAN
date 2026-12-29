@@ -104,7 +104,7 @@ window.ViewsPengantar = {
         <div class="pg-tujuan">
           <div class="pg-indent">Kepada Yth;</div>
           <div>${window.Utils.esc(cfg.tujuan1)}</div>
-          <div>${window.Utils.esc(cfg.tujuan2)}</div>
+          ${(cfg.tujuan2 && cfg.tujuan2 !== "-") ? `<div>${window.Utils.esc(cfg.tujuan2)}</div>` : ""}
           <div>${window.Utils.esc(cfg.tujuan3)}</div>
           <div>di.</div>
           <div class="pg-indent" style="text-decoration:underline;">${window.Utils.esc(cfg.tujuanKota)}</div>
@@ -262,10 +262,22 @@ window.ViewsPengantar = {
         <div class="form-group"><label>Lampiran</label><input name="lampiran" value="${window.Utils.esc(cfg.lampiran)}"></div>
         <div class="form-group"><label>Perihal</label><input name="perihal" value="${window.Utils.esc(cfg.perihal)}"></div>
 
-        <div class="form-group"><label>Tujuan Baris 1</label><input name="tujuan1" value="${window.Utils.esc(cfg.tujuan1)}"></div>
-        <div class="form-group"><label>Tujuan Baris 2</label><input name="tujuan2" value="${window.Utils.esc(cfg.tujuan2)}"></div>
-        <div class="form-group"><label>Tujuan Baris 3</label><input name="tujuan3" value="${window.Utils.esc(cfg.tujuan3)}"></div>
-        <div class="form-group"><label>Kota Tujuan (di.)</label><input name="tujuanKota" value="${window.Utils.esc(cfg.tujuanKota)}"></div>
+        <div class="form-group">
+          <label>Tujuan Baris 1 (Pilihan)</label>
+          <select name="tujuan1">
+            <option value="Kepala Dinas Pendidikan" ${cfg.tujuan1 === "Kepala Dinas Pendidikan" ? "selected" : ""}>Kepala Dinas Pendidikan</option>
+            <option value="Koordinator Wilayah" ${cfg.tujuan1 === "Koordinator Wilayah" ? "selected" : ""}>Koordinator Wilayah</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Tujuan Baris 2 (Pilihan)</label>
+          <select name="tujuan2">
+            <option value="c.q Bidang Pendidikan Sekolah Menengah Pertama (SMP)" ${cfg.tujuan2 === "c.q Bidang Pendidikan Sekolah Menengah Pertama (SMP)" ? "selected" : ""}>c.q Bidang Pendidikan Sekolah Menengah Pertama (SMP)</option>
+            <option value="-" ${cfg.tujuan2 === "-" ? "selected" : ""}>-</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Tujuan Baris 3 (Manual)</label><input name="tujuan3" value="${window.Utils.esc(cfg.tujuan3)}" placeholder="Mis. Kabupaten Buru Selatan"></div>
+        <div class="form-group"><label>Kota Tujuan di. (Manual)</label><input name="tujuanKota" value="${window.Utils.esc(cfg.tujuanKota)}" placeholder="Mis. Namrole"></div>
 
         <div class="form-group">
           <label>Bulan (Tombol Navigasi)</label>
