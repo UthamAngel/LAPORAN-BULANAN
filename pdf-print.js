@@ -6,6 +6,21 @@
 // ============================================================================
 
 window.PdfPrint = {
+  // Ganti isi sel tabel cetak yang bernilai tepat 0 menjadi tanda kurang (-)
+  replaceZeroCellsWithDash(html) {
+    return String(html || "").replace(
+      /(<td\b[^>]*>)([\s\S]*?)(<\/td>)/gi,
+      (match, openTag, inner, closeTag) => {
+        const trimmed = inner.trim();
+        if (trimmed === "0") return `${openTag}-${closeTag}`;
+        if (/^<(strong|b)>0<\/\1>$/i.test(trimmed)) {
+          return `${openTag}${trimmed.replace("0", "-")}${closeTag}`;
+        }
+        return match;
+      }
+    );
+  },
+
   openPrintWindow(title, subtitle, bodyHtml) {
     const snap = window.DataStore.getCurrent();
     const g = snap.general || {};
@@ -256,7 +271,7 @@ window.PdfPrint = {
     <div class="main-title">${window.Utils.esc(title)}</div>
     <div class="subtitle">${window.Utils.esc(subtitle)}</div>
 
-    ${bodyHtml}
+    ${this.replaceZeroCellsWithDash(bodyHtml)}
 
     <div class="signature-wrap">
       <div class="signature-box">
