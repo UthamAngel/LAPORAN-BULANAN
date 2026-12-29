@@ -12,12 +12,39 @@ window.ViewsRecap = {
     if (content) this.render(content);
   },
 
+  matchesCategory(val, cat, categories) {
+    const v = String(val || "").trim();
+    if (cat === "Lainnya") {
+      return v === "Lainnya" || (v !== "" && !categories.includes(v));
+    }
+    return v === cat;
+  },
+
   countRows(list, getter, categories) {
     return categories.map((cat) => {
-      const m = list.filter((x) => getter(x) === cat);
+      const m = list.filter((x) => this.matchesCategory(getter(x), cat, categories));
       const l = m.filter((x) => x.jk === "L").length;
       const p = m.filter((x) => x.jk === "P").length;
       return { label: cat, l, p, total: l + p };
+    });
+  },
+
+  countRowsByClass(list, getter, categories) {
+    const classes = window.CONSTANTS.CLASSES || [];
+    return categories.map((cat) => {
+      const m = list.filter((x) => this.matchesCategory(getter(x), cat, categories));
+      const byClass = {};
+      let l = 0;
+      let p = 0;
+      classes.forEach((cls) => {
+        const cm = m.filter((x) => x.kelas === cls);
+        const cl = cm.filter((x) => x.jk === "L").length;
+        const cp = cm.filter((x) => x.jk === "P").length;
+        byClass[cls] = { l: cl, p: cp };
+        l += cl;
+        p += cp;
+      });
+      return { label: cat, byClass, l, p, total: l + p };
     });
   },
 
@@ -44,12 +71,22 @@ window.ViewsRecap = {
   },
 
   countAgesSiswa(list) {
+    const classes = window.CONSTANTS.CLASSES || [];
     const ages = [10, 11, 12, 13, 14, 15, 16, 17, 18];
     return ages.map((ag) => {
       const m = list.filter((x) => window.Utils.calcAge(x.tglLahir, window.DataStore.currentYear, window.DataStore.currentMonth) === ag);
-      const l = m.filter((x) => x.jk === "L").length;
-      const p = m.filter((x) => x.jk === "P").length;
-      return { label: `${ag} Tahun`, l, p, total: l + p };
+      const byClass = {};
+      let l = 0;
+      let p = 0;
+      classes.forEach((cls) => {
+        const cm = m.filter((x) => x.kelas === cls);
+        const cl = cm.filter((x) => x.jk === "L").length;
+        const cp = cm.filter((x) => x.jk === "P").length;
+        byClass[cls] = { l: cl, p: cp };
+        l += cl;
+        p += cp;
+      });
+      return { label: `${ag} Tahun`, byClass, l, p, total: l + p };
     });
   },
 
@@ -80,6 +117,58 @@ window.ViewsRecap = {
         <div class="table-wrap">
           <table class="data-table compact">
             <thead><tr><th>Kategori</th><th>L</th><th>P</th><th>Jumlah</th></tr></thead>
+            <tbody>${body}</tbody>
+          </table>
+        </div>
+      </div>`;
+  },
+
+  buildClassMatrixCard(title, rows, printMode = false) {
+    const classes = window.CONSTANTS.CLASSES || [];
+    const colTotals = {};
+    classes.forEach((cls) => { colTotals[cls] = { l: 0, p: 0 }; });
+    let tL = 0, tP = 0;
+
+    const headRow1 = `<th rowspan="2" style="vertical-align:middle;">Kategori</th>`
+      + classes.map((cls) => `<th colspan="2" class="text-center">${window.Utils.esc(cls)}</th>`).join("")
+      + `<th colspan="3" class="text-center">Jumlah</th>`;
+    const headRow2 = classes.map(() => `<th class="text-center">L</th><th class="text-center">P</th>`).join("")
+      + `<th class="text-center">L</th><th class="text-center">P</th><th class="text-center">Total</th>`;
+
+    const body = rows.map((r) => {
+      tL += r.l;
+      tP += r.p;
+      const clsCells = classes.map((cls) => {
+        const c = (r.byClass && r.byClass[cls]) ? r.byClass[cls] : { l: 0, p: 0 };
+        colTotals[cls].l += c.l;
+        colTotals[cls].p += c.p;
+        return `<td class="text-center">${c.l}</td><td class="text-center">${c.p}</td>`;
+      }).join("");
+      return `<tr>
+        <td>${window.Utils.esc(r.label)}</td>
+        ${clsCells}
+        <td class="text-center">${r.l}</td>
+        <td class="text-center">${r.p}</td>
+        <td class="text-center"><strong>${r.total}</strong></td>
+      </tr>`;
+    }).join("") + `<tr class="total-row">
+      <td>Jumlah Total</td>
+      ${classes.map((cls) => `<td class="text-center">${colTotals[cls].l}</td><td class="text-center">${colTotals[cls].p}</td>`).join("")}
+      <td class="text-center">${tL}</td>
+      <td class="text-center">${tP}</td>
+      <td class="text-center">${tL + tP}</td>
+    </tr>`;
+
+    if (printMode) {
+      return `<div class="section-bar">${title}</div>
+      <table><thead><tr>${headRow1}</tr><tr>${headRow2}</tr></thead><tbody>${body}</tbody></table>`;
+    }
+    return `
+      <div class="glass-card recap-card" style="grid-column: 1 / -1;">
+        <h3>${title}</h3>
+        <div class="table-wrap">
+          <table class="data-table compact">
+            <thead><tr>${headRow1}</tr><tr>${headRow2}</tr></thead>
             <tbody>${body}</tbody>
           </table>
         </div>
@@ -117,11 +206,11 @@ window.ViewsRecap = {
       const list = snap.students || [];
       gridHtml = [
         this.buildTableCard("Berdasarkan Kelas", this.countRows(list, (x) => x.kelas, window.CONSTANTS.CLASSES)),
-        this.buildTableCard("Berdasarkan Agama Siswa", this.countRows(list, (x) => x.agama, window.CONSTANTS.RELIGIONS)),
-        this.buildTableCard("Berdasarkan Pendidikan Ayah", this.countRows(list, (x) => x.ayah?.pendidikan || "", window.CONSTANTS.EDU_PARENT)),
-        this.buildTableCard("Berdasarkan Pekerjaan Ayah", this.countRows(list, (x) => x.ayah?.pekerjaan || "", window.CONSTANTS.JOB_PARENT)),
-        this.buildTableCard("Berdasarkan Penghasilan Ayah", this.countRows(list, (x) => x.ayah?.penghasilan || "", window.CONSTANTS.INCOME_PARENT)),
-        this.buildTableCard("Berdasarkan Usia Siswa (Otomatis)", this.countAgesSiswa(list))
+        this.buildClassMatrixCard("Berdasarkan Agama Siswa (Per Kelas)", this.countRowsByClass(list, (x) => x.agama, window.CONSTANTS.RELIGIONS)),
+        this.buildClassMatrixCard("Berdasarkan Pendidikan Ayah (Per Kelas)", this.countRowsByClass(list, (x) => x.ayah?.pendidikan || "", window.CONSTANTS.EDU_PARENT)),
+        this.buildClassMatrixCard("Berdasarkan Pekerjaan Ayah (Per Kelas)", this.countRowsByClass(list, (x) => x.ayah?.pekerjaan || "", window.CONSTANTS.JOB_PARENT)),
+        this.buildClassMatrixCard("Berdasarkan Penghasilan Ayah (Per Kelas)", this.countRowsByClass(list, (x) => x.ayah?.penghasilan || "", window.CONSTANTS.INCOME_PARENT)),
+        this.buildClassMatrixCard("Berdasarkan Usia Siswa (Per Kelas - Otomatis)", this.countAgesSiswa(list))
       ].join("");
     }
 
@@ -180,13 +269,13 @@ window.ViewsRecap = {
       const list = snap.students || [];
       const body = [
         this.buildTableCard("1. Rekap Jumlah Siswa Berdasarkan Kelas", this.countRows(list, (x) => x.kelas, window.CONSTANTS.CLASSES), true),
-        this.buildTableCard("2. Rekap Jumlah Siswa Berdasarkan Agama", this.countRows(list, (x) => x.agama, window.CONSTANTS.RELIGIONS), true),
-        this.buildTableCard("3. Rekap Jumlah Siswa Berdasarkan Pendidikan Ayah", this.countRows(list, (x) => x.ayah?.pendidikan || "", window.CONSTANTS.EDU_PARENT), true),
-        this.buildTableCard("4. Rekap Jumlah Siswa Berdasarkan Pekerjaan Ayah", this.countRows(list, (x) => x.ayah?.pekerjaan || "", window.CONSTANTS.JOB_PARENT), true),
-        this.buildTableCard("5. Rekap Jumlah Siswa Berdasarkan Penghasilan Ayah", this.countRows(list, (x) => x.ayah?.penghasilan || "", window.CONSTANTS.INCOME_PARENT), true),
-        this.buildTableCard("6. Rekap Jumlah Siswa Berdasarkan Usia", this.countAgesSiswa(list), true)
+        this.buildClassMatrixCard("2. Rekap Jumlah Siswa Berdasarkan Agama (Per Kelas)", this.countRowsByClass(list, (x) => x.agama, window.CONSTANTS.RELIGIONS), true),
+        this.buildClassMatrixCard("3. Rekap Jumlah Siswa Berdasarkan Pendidikan Ayah (Per Kelas)", this.countRowsByClass(list, (x) => x.ayah?.pendidikan || "", window.CONSTANTS.EDU_PARENT), true),
+        this.buildClassMatrixCard("4. Rekap Jumlah Siswa Berdasarkan Pekerjaan Ayah (Per Kelas)", this.countRowsByClass(list, (x) => x.ayah?.pekerjaan || "", window.CONSTANTS.JOB_PARENT), true),
+        this.buildClassMatrixCard("5. Rekap Jumlah Siswa Berdasarkan Penghasilan Ayah (Per Kelas)", this.countRowsByClass(list, (x) => x.ayah?.penghasilan || "", window.CONSTANTS.INCOME_PARENT), true),
+        this.buildClassMatrixCard("6. Rekap Jumlah Siswa Berdasarkan Usia (Per Kelas)", this.countAgesSiswa(list), true)
       ].join("");
-      window.PdfPrint.openPrintWindow("REKAPITULASI KEADAAN SISWA", `Periode: ${period} (Otomatis - Tidak Berdasarkan Nama)`, body);
+      window.PdfPrint.openPrintWindow("REKAPITULASI KEADAAN SISWA", `Periode: ${period} (Otomatis - Per Kelas L/P)`, body);
     }
   }
 };
