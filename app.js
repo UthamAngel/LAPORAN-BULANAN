@@ -4,6 +4,7 @@
 
 window.NAV_ITEMS = [
   { id: "cover", label: "Cover", icon: "file-text", grad: "grad-2" },
+  { id: "pengantar", label: "Pengantar", icon: "mail", grad: "grad-3" },
   { id: "grafik", label: "Grafik", icon: "bar-chart-3", grad: "grad-1" },
   { id: "umum", label: "Data Umum", icon: "school", grad: "grad-2" },
   { id: "identitas", label: "Identitas", icon: "id-card", grad: "grad-3" },
@@ -280,6 +281,7 @@ window.UI = {
 
     switch (this.currentRoute) {
       case "cover": window.ViewsCover.render(view); break;
+      case "pengantar": window.ViewsPengantar.render(view); break;
       case "grafik": window.ViewsCharts.render(view); break;
       case "umum": window.ViewsGeneral.render(view); break;
       case "identitas": window.ViewsIdentity.render(view); break;
