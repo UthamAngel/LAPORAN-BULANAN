@@ -15,7 +15,7 @@ window.CONSTANTS = {
   STATUS_GTK: ["PNS", "PPPK", "Honor Sekolah"],
   EDU_GTK: ["Putus Sekolah", "SD/Sederajat", "SMP/Sederajat", "SMA/Sederajat", "D2", "D3", "S1", "S2", "S3", "Lainnya"],
   EDU_PARENT: ["Putus Sekolah", "SD/Sederajat", "SMP/Sederajat", "SMA/Sederajat", "D2", "D3", "S1", "S2", "S3", "Lainnya"],
-  JOB_PARENT: ["Petani/Pekebun", "Nelayan", "PNS", "PPPK", "TNI/Polri", "Wiraswasta", "Wirausaha", "Pedagang", "Karyawan Swasta", "Buruh", "Lainnya"],
+  JOB_PARENT: ["Tidak Bekerja", "Petani/Pekebun", "Nelayan", "PNS", "PPPK", "Honorer", "TNI/Polri", "Wiraswasta", "Wirausaha", "Pedagang", "Karyawan Swasta", "Buruh", "Sudah Meninggal", "Lainnya"],
   INCOME_PARENT: [
     "Tidak Berpenghasilan",
     "< Rp 500.000",
