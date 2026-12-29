@@ -31,6 +31,8 @@ window.PdfPrint = {
     const tahun = window.DataStore.currentYear;
     const tanggalAuto = window.Utils.todayID();
     const c = window.CONSTANTS.COVER;
+    let logoUrl = "2.jpg";
+    try { logoUrl = new URL("2.jpg", window.location.href).href; } catch (e) {}
 
     const html = `<!DOCTYPE html>
 <html lang="id">
@@ -67,8 +69,22 @@ window.PdfPrint = {
     width: 210mm;
   }
   .cover {
+    position: relative;
     text-align: center;
-    padding-bottom: 6px;
+    padding: 4px 86px 6px 86px;
+    min-height: 76px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .cover-logo {
+    position: absolute;
+    left: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 68px;
+    height: 68px;
+    object-fit: contain;
   }
   .cover .l1 { font-size: 13pt; font-weight: bold; letter-spacing: 0.6px; }
   .cover .l2 { font-size: 12.5pt; font-weight: bold; letter-spacing: 0.5px; }
@@ -261,6 +277,7 @@ window.PdfPrint = {
 
   <div class="paper">
     <div class="cover">
+      <img class="cover-logo" src="${logoUrl}" alt="Logo" onerror="this.style.display='none'">
       <div class="l1">${c.line1}</div>
       <div class="l2">${c.line2}</div>
       <div class="l3">${c.line3}</div>
