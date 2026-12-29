@@ -1,10 +1,13 @@
 // ============================================================================
 // KATEGORI: COVER LAPORAN BULANAN (Pratinjau Live, Edit Modal, & Cetak PDF A4)
-// Menyesuaikan format resmi Pemerintah Kabupaten Buru Selatan / SMPN 07 Waesama
+// - Bulan: diubah menggunakan tombol navigasi (‹ / ›)
+// - Tahun: terbaca otomatis dari periode aktif
+// - Tahun Pelajaran: diisi secara manual & tersimpan
 // ============================================================================
 
 window.ViewsCover = {
   storageKey: "lbs_cover_data_v1",
+  draftMonthIndex: 0, // 0..11 saat modal edit terbuka
 
   spaceLetters(str) {
     return String(str || "").trim().toUpperCase().split("").join(" ");
@@ -19,14 +22,15 @@ window.ViewsCover = {
   getDefaults() {
     const y = window.DataStore.currentYear;
     const m = window.DataStore.currentMonth;
-    const mName = window.CONSTANTS.MONTHS[m - 1] || "Juli";
+    const mIndex = Math.max(0, Math.min(11, m - 1));
+    const mName = window.CONSTANTS.MONTHS[mIndex] || "Juli";
     return {
       line1: "PEMERINTAH KABUPATEN BURU SELATAN",
       line2: "DINAS PENDIDIKAN",
       line3: "SMP. NEGERI 07 WAESAMA",
       alamat: "Alamat : Jalan Pattimura - Lena",
       judul: "LAPORAN BULANAN",
-      autoPeriode: true,
+      monthIndex: mIndex,
       bulanText: this.spaceLetters(mName),
       tahunText: String(y),
       tahunPelajaran: this.defaultTahunPelajaran(y, m),
@@ -40,13 +44,22 @@ window.ViewsCover = {
       const raw = localStorage.getItem(this.storageKey);
       if (raw) {
         const saved = JSON.parse(raw);
-        const merged = { ...def, ...saved };
-        if (merged.autoPeriode === true) {
-          merged.bulanText = def.bulanText;
-          merged.tahunText = def.tahunText;
-          merged.tahunPelajaran = def.tahunPelajaran;
-        }
-        return merged;
+        const mIdx = (typeof saved.monthIndex === "number" && saved.monthIndex >= 0 && saved.monthIndex <= 11)
+          ? saved.monthIndex
+          : def.monthIndex;
+        const mName = window.CONSTANTS.MONTHS[mIdx] || "Juli";
+        return {
+          line1: saved.line1 || def.line1,
+          line2: saved.line2 || def.line2,
+          line3: saved.line3 || def.line3,
+          alamat: saved.alamat || def.alamat,
+          judul: saved.judul || def.judul,
+          monthIndex: mIdx,
+          bulanText: this.spaceLetters(mName),
+          tahunText: String(window.DataStore.currentYear), // selalu otomatis dari periode aktif
+          tahunPelajaran: (saved.tahunPelajaran && String(saved.tahunPelajaran).trim()) ? String(saved.tahunPelajaran).trim() : def.tahunPelajaran,
+          logoMode: saved.logoMode === "color" ? "color" : "bw"
+        };
       }
     } catch (e) {}
     return def;
@@ -172,6 +185,38 @@ window.ViewsCover = {
         letter-spacing: 1px;
         margin-top: 4px;
       }
+      .cv-month-nav {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(255,255,255,0.06);
+        border: 1px solid rgba(255,255,255,0.18);
+        border-radius: 10px;
+        padding: 4px 6px;
+      }
+      .cv-month-nav-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        border: 1px solid rgba(255,255,255,0.22);
+        background: rgba(255,255,255,0.1);
+        color: #f8fafc;
+        font-size: 1.15rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .cv-month-nav-btn:hover { background: rgba(255, 44, 223, 0.35); border-color: rgba(255, 44, 223, 0.7); }
+      .cv-month-display {
+        flex: 1;
+        text-align: center;
+        font-weight: 700;
+        letter-spacing: 2px;
+        font-size: 0.92rem;
+        color: #f8fafc;
+      }
       @media (max-width: 680px) {
         .cover-frame-3 { padding: 18px 14px; min-height: 360px; }
         .cv-l1, .cv-l2, .cv-l3 { font-size: 13pt; }
@@ -182,34 +227,20 @@ window.ViewsCover = {
     `;
   },
 
-  switchToManual() {
-    const chk = document.getElementById("cvAutoPeriode");
-    const hint = document.getElementById("cvPeriodeHint");
-    if (chk && chk.checked) {
-      chk.checked = false;
-      if (hint) hint.textContent = "Mode manual aktif — perubahan Bulan/Tahun/Tahun Pelajaran akan disimpan.";
-    }
-  },
-
-  onToggleAutoPeriode(checked) {
-    const def = this.getDefaults();
-    const bEl = document.getElementById("cvBulanText");
-    const tEl = document.getElementById("cvTahunText");
-    const tpEl = document.getElementById("cvTahunPelajaran");
-    const hint = document.getElementById("cvPeriodeHint");
-    if (checked) {
-      if (bEl) bEl.value = def.bulanText;
-      if (tEl) tEl.value = def.tahunText;
-      if (tpEl) tpEl.value = def.tahunPelajaran;
-      if (hint) hint.textContent = "Mode otomatis aktif — mengikuti bulan & tahun yang dipilih di atas.";
-    } else if (hint) {
-      hint.textContent = "Mode manual aktif — silakan ketik Bulan, Tahun, dan Tahun Pelajaran sesuai keinginan.";
-    }
+  stepMonth(delta) {
+    this.draftMonthIndex = (this.draftMonthIndex + delta + 12) % 12;
+    const mName = window.CONSTANTS.MONTHS[this.draftMonthIndex] || "Juli";
+    const disp = document.getElementById("cvMonthDisplay");
+    const hid = document.getElementById("cvMonthIndexInput");
+    if (disp) disp.textContent = this.spaceLetters(mName);
+    if (hid) hid.value = String(this.draftMonthIndex);
   },
 
   openEditModal() {
     if (!window.AdminAuth.requireAdmin("mengedit Cover Laporan Bulanan")) return;
     const cfg = this.loadConfig();
+    this.draftMonthIndex = cfg.monthIndex;
+
     const bodyHtml = `
       <form id="coverEditForm" class="form-grid">
         <div class="form-group full-span"><label>Baris 1 (Pemerintah Daerah)</label><input name="line1" value="${window.Utils.esc(cfg.line1)}"></div>
@@ -217,24 +248,35 @@ window.ViewsCover = {
         <div class="form-group full-span"><label>Baris 3 (Nama Sekolah)</label><input name="line3" value="${window.Utils.esc(cfg.line3)}"></div>
         <div class="form-group full-span"><label>Alamat Sekolah</label><input name="alamat" value="${window.Utils.esc(cfg.alamat)}"></div>
         <div class="form-group full-span"><label>Judul Cover</label><input name="judul" value="${window.Utils.esc(cfg.judul)}"></div>
-        <div class="form-group full-span" style="display:flex;flex-direction:column;gap:4px;">
-          <label style="display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;">
-            <input type="checkbox" id="cvAutoPeriode" name="autoPeriode" ${cfg.autoPeriode ? "checked" : ""} onchange="window.ViewsCover.onToggleAutoPeriode(this.checked)" style="width:auto;transform:scale(1.15);">
-            <span>Otomatis ikuti Bulan &amp; Tahun yang dipilih di atas</span>
-          </label>
-          <small id="cvPeriodeHint" style="color:var(--text-muted);font-size:0.78rem;">
-            ${cfg.autoPeriode ? "Mengetik pada kolom Bulan/Tahun/Tahun Pelajaran di bawah otomatis pindah ke mode manual." : "Mode manual aktif — silakan ketik Bulan, Tahun, dan Tahun Pelajaran sesuai keinginan."}
-          </small>
+
+        <div class="form-group">
+          <label>Bulan (Tombol Navigasi)</label>
+          <div class="cv-month-nav">
+            <button type="button" class="cv-month-nav-btn" onclick="window.ViewsCover.stepMonth(-1)" title="Bulan Sebelumnya">&lsaquo;</button>
+            <span id="cvMonthDisplay" class="cv-month-display">${window.Utils.esc(cfg.bulanText)}</span>
+            <button type="button" class="cv-month-nav-btn" onclick="window.ViewsCover.stepMonth(1)" title="Bulan Berikutnya">&rsaquo;</button>
+          </div>
+          <input type="hidden" id="cvMonthIndexInput" name="monthIndex" value="${cfg.monthIndex}">
         </div>
-        <div class="form-group"><label>Teks Bulan</label><input id="cvBulanText" name="bulanText" value="${window.Utils.esc(cfg.bulanText)}" oninput="window.ViewsCover.switchToManual()" placeholder="J U L I"></div>
-        <div class="form-group"><label>Tahun</label><input id="cvTahunText" name="tahunText" value="${window.Utils.esc(cfg.tahunText)}" oninput="window.ViewsCover.switchToManual()" placeholder="2026"></div>
-        <div class="form-group"><label>Tahun Pelajaran</label><input id="cvTahunPelajaran" name="tahunPelajaran" value="${window.Utils.esc(cfg.tahunPelajaran)}" oninput="window.ViewsCover.switchToManual()" placeholder="2026 / 2027"></div>
-        <div class="form-group"><label>Warna Logo Tut Wuri Handayani</label>
+
+        <div class="form-group">
+          <label>Tahun (Otomatis)</label>
+          <input value="${window.Utils.esc(String(window.DataStore.currentYear))}" readonly style="opacity:0.75;cursor:not-allowed;">
+        </div>
+
+        <div class="form-group">
+          <label>Tahun Pelajaran (Manual)</label>
+          <input name="tahunPelajaran" value="${window.Utils.esc(cfg.tahunPelajaran)}" placeholder="Contoh: 2026 / 2027">
+        </div>
+
+        <div class="form-group">
+          <label>Warna Logo Tut Wuri Handayani</label>
           <select name="logoMode">
             <option value="bw" ${cfg.logoMode === "bw" ? "selected" : ""}>Hitam Putih (Sesuai Contoh)</option>
             <option value="color" ${cfg.logoMode === "color" ? "selected" : ""}>Berwarna</option>
           </select>
         </div>
+
         <div class="form-group full-span btn-group" style="margin-top:8px;">
           <button type="submit" class="btn-primary"><i data-lucide="save"></i><span>Simpan Cover</span></button>
           <button type="button" class="btn-secondary" onclick="window.ViewsCover.resetDefault()"><span>Reset Default</span></button>
@@ -250,18 +292,18 @@ window.ViewsCover = {
       form.addEventListener("submit", (e) => {
         e.preventDefault();
         const fd = new FormData(form);
-        const autoPeriode = fd.get("autoPeriode") === "on";
         const def = this.getDefaults();
+        const mIdx = Math.max(0, Math.min(11, parseInt(fd.get("monthIndex"), 10) || 0));
         const newCfg = {
           line1: String(fd.get("line1") || "").trim() || def.line1,
           line2: String(fd.get("line2") || "").trim() || def.line2,
           line3: String(fd.get("line3") || "").trim() || def.line3,
           alamat: String(fd.get("alamat") || "").trim() || def.alamat,
           judul: String(fd.get("judul") || "").trim() || def.judul,
-          autoPeriode,
-          bulanText: autoPeriode ? def.bulanText : (String(fd.get("bulanText") || "").trim() || def.bulanText),
-          tahunText: autoPeriode ? def.tahunText : (String(fd.get("tahunText") || "").trim() || def.tahunText),
-          tahunPelajaran: autoPeriode ? def.tahunPelajaran : (String(fd.get("tahunPelajaran") || "").trim() || def.tahunPelajaran),
+          monthIndex: mIdx,
+          bulanText: this.spaceLetters(window.CONSTANTS.MONTHS[mIdx] || "Juli"),
+          tahunText: String(window.DataStore.currentYear),
+          tahunPelajaran: String(fd.get("tahunPelajaran") || "").trim() || def.tahunPelajaran,
           logoMode: fd.get("logoMode") === "color" ? "color" : "bw"
         };
         this.saveConfig(newCfg);
@@ -293,7 +335,7 @@ window.ViewsCover = {
       <div class="section-top-bar">
         <div>
           <h2>Cover Laporan Bulanan</h2>
-          <p class="card-sub">Pratinjau langsung sesuai periode aktif • Klik <strong>Edit Cover</strong> untuk mengubah isi &amp; cetak PDF A4</p>
+          <p class="card-sub">Bulan pakai tombol navigasi • Tahun otomatis (${window.DataStore.currentYear}) • Tahun Pelajaran manual</p>
         </div>
         <div class="btn-group">
           <button type="button" class="btn-primary admin-only" onclick="window.ViewsCover.openEditModal()">
