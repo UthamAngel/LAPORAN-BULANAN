@@ -441,31 +441,49 @@ window.DataStore = {
     return this.getEffectiveSnapshot(this.currentYear, this.currentMonth);
   },
 
-  // Aturan inti: Mengubah data pada bulan M hanya mempengaruhi bulan M ke depan
-  // (M..12 di tahun berjalan + tahun mendatang yang sudah punya data), TIDAK mengubah bulan lalu!
+  // Aturan inti:
+  // 1) Mengubah data (Guru, Tendik, Siswa, dll.) pada bulan M tahun Y HANYA
+  //    mempengaruhi bulan M ke depan (>= startKey). Bulan & tahun sebelumnya TIDAK pernah berubah.
+  // 2) Saat data bulan Desember tahun Y diperbarui, seluruh datanya otomatis masuk ke
+  //    Januari tahun Y+1 sehingga bulan berikutnya otomatis terbaca.
   async updateCurrentAndForward(mutatorFn, specificYear = this.currentYear, specificMonth = this.currentMonth) {
-    const base = this.getEffectiveSnapshot(specificYear, specificMonth);
+    const y = Number(specificYear);
+    const m = Number(specificMonth);
+    const base = this.getEffectiveSnapshot(y, m);
     const updated = mutatorFn(deepClone(base));
-    const startKey = this.keyOf(specificYear, specificMonth);
+    const startKey = this.keyOf(y, m);
 
-    const entries = [[startKey, updated]];
-    // Perbarui semua bulan berikutnya pada tahun berjalan (M+1..12)
-    for (let m = specificMonth + 1; m <= 12; m++) {
-      const mk = this.keyOf(specificYear, m);
+    const entriesMap = new Map();
+    entriesMap.set(startKey, deepClone(updated));
+
+    // Perbarui semua bulan berikutnya pada tahun berjalan (M+1..12) yang sudah tersimpan
+    for (let nm = m + 1; nm <= 12; nm++) {
+      const mk = this.keyOf(y, nm);
       if (this.snapshots[mk]) {
         const nextSnap = mutatorFn(deepClone(this.normalizeSnapshot(this.snapshots[mk])));
-        entries.push([mk, nextSnap]);
+        entriesMap.set(mk, nextSnap);
       }
     }
-    // Perbarui juga snapshot tahun-tahun berikutnya yang sudah tersimpan
-    Object.keys(this.snapshots).forEach((sk) => {
+
+    // Perbarui juga seluruh snapshot di tahun-tahun berikutnya (> y) yang sudah tersimpan
+    const futureKeys = Object.keys(this.snapshots).filter((sk) => {
       const [sy] = sk.split("-").map(Number);
-      if (sy > specificYear) {
-        const nextSnap = mutatorFn(deepClone(this.normalizeSnapshot(this.snapshots[sk])));
-        entries.push([sk, nextSnap]);
-      }
+      return sy > y;
+    }).sort();
+    futureKeys.forEach((sk) => {
+      const nextSnap = mutatorFn(deepClone(this.normalizeSnapshot(this.snapshots[sk])));
+      entriesMap.set(sk, nextSnap);
     });
 
+    // Pastikan data Desember tahun berjalan otomatis tersimpan ke Januari tahun berikutnya
+    if (m === 12) {
+      const nextJanKey = this.keyOf(y + 1, 1);
+      if (!entriesMap.has(nextJanKey)) {
+        entriesMap.set(nextJanKey, deepClone(updated));
+      }
+    }
+
+    const entries = Array.from(entriesMap.entries());
     await this.persistBatchSnapshots(entries);
     this.notify();
     return updated;
@@ -477,6 +495,20 @@ window.DataStore = {
     if (this.years.includes(y)) throw new Error(`Tahun ${y} sudah ada.`);
     this.years.push(y);
     this.years.sort((a, b) => a - b);
+
+    // Tarik otomatis data Desember tahun sebelumnya (atau snapshot terakhir sebelum Y) ke Januari tahun Y
+    const janKey = this.keyOf(y, 1);
+    if (!this.snapshots[janKey]) {
+      const prevDec = this.getEffectiveSnapshot(y - 1, 12);
+      const hasPrevData = (prevDec.teachers && prevDec.teachers.length) ||
+        (prevDec.staff && prevDec.staff.length) ||
+        (prevDec.students && prevDec.students.length) ||
+        Object.keys(this.snapshots).some((sk) => sk < janKey);
+      if (hasPrevData) {
+        await this.persistSnapshot(janKey, deepClone(prevDec));
+      }
+    }
+
     await this.persistMeta();
     this.notify();
   },
