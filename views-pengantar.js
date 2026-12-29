@@ -47,6 +47,7 @@ window.ViewsPengantar = {
       tahunText: String(y),
       tahunPelajaran: this.defaultTahunPelajaran(y, m),
       desa,
+      tanggalTtd: "",
       kepsekNama,
       kepsekNip
     };
@@ -91,7 +92,6 @@ window.ViewsPengantar = {
             <div class="pg-l3">${window.Utils.esc(cfg.line3)}</div>
             <div class="pg-l4">${window.Utils.esc(cfg.alamat)}</div>
           </div>
-          <img class="pg-logo-right" src="${logoRightUrl}" alt="Logo Daerah" onerror="this.style.display='none'">
         </div>
         <div class="pg-double-rule"></div>
 
@@ -284,6 +284,7 @@ window.ViewsPengantar = {
 
         <div class="form-group"><label>Tahun Pelajaran (Manual)</label><input name="tahunPelajaran" value="${window.Utils.esc(cfg.tahunPelajaran)}" placeholder="2025 / 2026"></div>
         <div class="form-group"><label>Desa / Tempat TTD</label><input name="desa" value="${window.Utils.esc(cfg.desa)}"></div>
+        <div class="form-group"><label>Tanggal TTD (Manual)</label><input name="tanggalTtd" value="${window.Utils.esc(cfg.tanggalTtd || "")}" placeholder="Kosongkan / isi mis. 28"></div>
         <div class="form-group"><label>Nama Kepala Sekolah</label><input name="kepsekNama" value="${window.Utils.esc(cfg.kepsekNama)}"></div>
         <div class="form-group"><label>NIP Kepala Sekolah</label><input name="kepsekNip" value="${window.Utils.esc(cfg.kepsekNip)}"></div>
 
@@ -320,6 +321,7 @@ window.ViewsPengantar = {
           tahunText: String(window.DataStore.currentYear),
           tahunPelajaran: String(fd.get("tahunPelajaran") || "").trim() || def.tahunPelajaran,
           desa: String(fd.get("desa") || "").trim() || def.desa,
+          tanggalTtd: String(fd.get("tanggalTtd") || "").trim(),
           kepsekNama: String(fd.get("kepsekNama") || "").trim() || def.kepsekNama,
           kepsekNip: String(fd.get("kepsekNip") || "").trim() || def.kepsekNip
         };
@@ -348,8 +350,8 @@ window.ViewsPengantar = {
     let logoRightUrl = "logo.jpg";
     try { logoLeftUrl = new URL("2.jpg", window.location.href).href; } catch (e) {}
     try { logoRightUrl = new URL("logo.jpg", window.location.href).href; } catch (e) {}
-    const defDay = this.lastDayOfMonth(window.DataStore.currentYear, cfg.monthIndex);
-    const sigDateStr = `${defDay} ${window.CONSTANTS.MONTHS[cfg.monthIndex]} ${window.DataStore.currentYear}`;
+    const tglStr = (cfg.tanggalTtd && String(cfg.tanggalTtd).trim()) ? String(cfg.tanggalTtd).trim() : ".......";
+    const sigDateStr = `${tglStr} ${window.CONSTANTS.MONTHS[cfg.monthIndex]} ${window.DataStore.currentYear}`;
 
     container.innerHTML = `
       <style>${this.getStyles(false)}</style>
@@ -384,11 +386,11 @@ window.ViewsPengantar = {
 
     const defYear = Number(window.DataStore.currentYear) || new Date().getFullYear();
     const defMonth = cfg.monthIndex + 1;
-    const defDay = this.lastDayOfMonth(defYear, cfg.monthIndex);
-    const sigDateStr = `${defDay} ${window.CONSTANTS.MONTHS[defMonth - 1]} ${defYear}`;
+    const manualDay = (cfg.tanggalTtd && String(cfg.tanggalTtd).trim()) ? String(cfg.tanggalTtd).trim() : "";
+    const sigDateStr = `${manualDay || "......."} ${window.CONSTANTS.MONTHS[defMonth - 1]} ${defYear}`;
 
-    const dayOptions = ['<option value="">(Kosong)</option>'].concat(
-      Array.from({ length: 31 }, (_, i) => i + 1).map((d) => `<option value="${d}" ${d === defDay ? "selected" : ""}>${d}</option>`)
+    const dayOptions = [`<option value="" ${manualDay === "" ? "selected" : ""}>(Kosong)</option>`].concat(
+      Array.from({ length: 31 }, (_, i) => i + 1).map((d) => `<option value="${d}" ${String(d) === manualDay ? "selected" : ""}>${d}</option>`)
     ).join("");
     const monthOptions = window.CONSTANTS.MONTHS.map((mn, i) => `<option value="${i + 1}" ${(i + 1) === defMonth ? "selected" : ""}>${mn}</option>`).join("");
     const yearOptions = Array.from({ length: 11 }, (_, i) => defYear - 5 + i).map((yr) => `<option value="${yr}" ${yr === defYear ? "selected" : ""}>${yr}</option>`).join("");
