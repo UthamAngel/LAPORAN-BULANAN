@@ -30,6 +30,8 @@ window.PdfPrint = {
     const bulanNama = window.CONSTANTS.MONTHS[window.DataStore.currentMonth - 1];
     const tahun = window.DataStore.currentYear;
     const tanggalAuto = window.Utils.todayID();
+    const nowObj = new Date();
+    const isoToday = `${nowObj.getFullYear()}-${String(nowObj.getMonth() + 1).padStart(2, "0")}-${String(nowObj.getDate()).padStart(2, "0")}`;
     const c = window.CONSTANTS.COVER;
     let logoUrl = "2.jpg";
     try { logoUrl = new URL("2.jpg", window.location.href).href; } catch (e) {}
@@ -270,6 +272,10 @@ window.PdfPrint = {
       <button type="button" id="btnPortrait" class="tb-btn" onclick="setOrientation('portrait')">A4 Portrait</button>
     </div>
     <div class="toolbar-group">
+      <span class="toolbar-label">Tgl TTD:</span>
+      <input type="date" id="sigDateInput" value="${isoToday}" onchange="updateSigDate(this.value)" style="padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.28);background:#1e293b;color:#f8fafc;font-size:12px;cursor:pointer;">
+    </div>
+    <div class="toolbar-group">
       <button type="button" class="tb-btn print-main" onclick="window.print()">Cetak / Simpan PDF</button>
       <button type="button" class="tb-btn" onclick="window.close()">Tutup</button>
     </div>
@@ -292,7 +298,7 @@ window.PdfPrint = {
 
     <div class="signature-wrap">
       <div class="signature-box">
-        <div>${window.Utils.esc(desa)}, ${tanggalAuto}</div>
+        <div>${window.Utils.esc(desa)}, <span id="sigDateText">${tanggalAuto}</span></div>
         <div>Kepala Sekolah,</div>
         <div class="signature-space"></div>
         <div class="kepsek-name">${window.Utils.esc(kepsekNama)}</div>
@@ -317,6 +323,18 @@ window.PdfPrint = {
         bLand.classList.add("active");
         bPort.classList.remove("active");
       }
+    }
+    var ID_MONTHS = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+    function updateSigDate(isoVal) {
+      var el = document.getElementById("sigDateText");
+      if (!el || !isoVal) return;
+      var parts = isoVal.split("-");
+      if (parts.length !== 3) return;
+      var y = parseInt(parts[0], 10);
+      var m = parseInt(parts[1], 10);
+      var d = parseInt(parts[2], 10);
+      if (!y || !m || !d || m < 1 || m > 12) return;
+      el.textContent = d + " " + ID_MONTHS[m - 1] + " " + y;
     }
   <\/script>
 </body>
