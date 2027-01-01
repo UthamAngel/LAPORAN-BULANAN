@@ -3,22 +3,34 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Laporan Sekolah">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" type="image/png" href="icon-192.png">
   <title>Laporan Bulanan Sekolah — SMP Negeri 07 Waesama</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 
-  <!-- CDN Libraries (Tanpa Python / Tanpa Build Step) -->
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Preconnect CDN agar koneksi awal lebih cepat -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://unpkg.com" crossorigin>
 
-  <!-- Firebase v10 Compat SDK (Real-Time Firestore & Auth) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics-compat.js"></script>
+  <!-- CDN Libraries (defer agar tampilan langsung muncul tanpa blocking) -->
+  <script defer src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- Firebase v10 Compat SDK (defer; Analytics dihapus agar lebih ringan) -->
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 <body>
   <div class="bg-overlay"></div>
@@ -62,6 +74,7 @@
       </div>
 
       <div id="entryGateNotice" class="entry-notice" style="display:none;"></div>
+      <button type="button" id="pwaInstallBtn" style="display:none;margin:14px auto 0 auto;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(255,255,255,0.08);color:#f8fafc;font-size:0.84rem;font-weight:600;cursor:pointer;">📲 Install Aplikasi ke Layar Utama</button>
     </div>
   </div>
 
@@ -133,24 +146,51 @@
   <!-- Toast Notification -->
   <div id="toastContainer" class="toast-container"></div>
 
-  <!-- Seluruh Modul Aplikasi Sebaris (Tanpa Subfolder) -->
-  <script src="firebase-config.js"></script>
-  <script src="admin.js"></script>
-  <script src="data-store.js"></script>
-  <script src="pdf-print.js"></script>
-  <script src="excel-export.js"></script>
-  <script src="views-cover.js"></script>
-  <script src="views-pengantar.js"></script>
-  <script src="views-charts.js"></script>
-  <script src="views-general.js"></script>
-  <script src="views-identity.js"></script>
-  <script src="views-recap.js"></script>
-  <script src="views-facilities.js"></script>
-  <script src="views-mutations.js"></script>
-  <script src="import-bulk.js"></script>
-  <script src="activity-log.js"></script>
-  <script src="views-admin.js"></script>
-  <script src="auth-gate.js"></script>
-  <script src="app.js"></script>
+  <!-- Seluruh Modul Aplikasi Sebaris (Tanpa Subfolder, defer agar loading cepat) -->
+  <script defer src="firebase-config.js"></script>
+  <script defer src="admin.js"></script>
+  <script defer src="data-store.js"></script>
+  <script defer src="pdf-print.js"></script>
+  <script defer src="excel-export.js"></script>
+  <script defer src="views-cover.js"></script>
+  <script defer src="views-pengantar.js"></script>
+  <script defer src="views-charts.js"></script>
+  <script defer src="views-general.js"></script>
+  <script defer src="views-identity.js"></script>
+  <script defer src="views-recap.js"></script>
+  <script defer src="views-facilities.js"></script>
+  <script defer src="views-mutations.js"></script>
+  <script defer src="import-bulk.js"></script>
+  <script defer src="activity-log.js"></script>
+  <script defer src="views-admin.js"></script>
+  <script defer src="auth-gate.js"></script>
+  <script defer src="app.js"></script>
+
+  <!-- Registrasi PWA Service Worker & Tombol Install -->
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js").catch(function (e) {
+          console.warn("SW registrasi gagal:", e);
+        });
+      });
+    }
+    var _deferredPrompt = null;
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      _deferredPrompt = e;
+      var btn = document.getElementById("pwaInstallBtn");
+      if (btn) {
+        btn.style.display = "inline-flex";
+        btn.onclick = async function () {
+          if (!_deferredPrompt) return;
+          _deferredPrompt.prompt();
+          await _deferredPrompt.userChoice;
+          _deferredPrompt = null;
+          btn.style.display = "none";
+        };
+      }
+    });
+  </script>
 </body>
 </html>

@@ -15,10 +15,19 @@ window.AuthGate = {
     this.hideAppShell();
     this.showLoading();
 
+    // Percepat loading: hapus jeda buatan 1 detik
     setTimeout(() => {
       this.loadingDone = true;
       this.tryReveal();
-    }, 1000);
+    }, 120);
+
+    // Pengaman: jika jaringan/Firebase lambat, tetap buka gerbang masuk maks 3,5 detik
+    setTimeout(() => {
+      if (!this.authResolved) {
+        this.authResolved = true;
+        this.tryReveal();
+      }
+    }, 3500);
   },
 
   todayKey() {
@@ -116,7 +125,7 @@ window.AuthGate = {
     const el = document.getElementById("loadingScreen");
     if (el) {
       el.classList.add("fade-out");
-      setTimeout(() => el.classList.remove("active", "fade-out"), 380);
+      setTimeout(() => el.classList.remove("active", "fade-out"), 200);
     }
   },
 
